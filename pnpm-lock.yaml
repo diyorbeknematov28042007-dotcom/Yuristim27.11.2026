@@ -104,6 +104,9 @@ importers:
       '@yuristim/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      '@yuristim/research':
+        specifier: workspace:*
+        version: link:../../packages/research
       '@yuristim/security':
         specifier: workspace:*
         version: link:../../packages/security
@@ -182,6 +185,8 @@ importers:
   packages/lawyer: {}
 
   packages/logger: {}
+
+  packages/research: {}
 
   packages/security:
     dependencies:

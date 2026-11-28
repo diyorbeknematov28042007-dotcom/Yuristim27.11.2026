@@ -38,9 +38,9 @@ export const openApiDocument = {
   openapi: "3.1.0",
   info: {
     title: "Yuristim Backend API",
-    version: "0.9.0",
+    version: "0.10.0",
     description:
-      "Development Stage 09 verified lawyer directory, moderation, legal knowledge, AI, financial, authentication and account contract.",
+      "Development Stage 10 account-isolated research workspace, fail-closed Deep Research execution, legal knowledge, AI, financial, authentication and account contract.",
   },
   servers: [
     {
@@ -617,6 +617,88 @@ export const openApiDocument = {
         security: [{ bearerSession: [] }],
         responses: {
           "201": response("Append-only moderation action recorded", { type: "object" }),
+          "403": errorResponse("RBAC and recent TOTP required"),
+        },
+      },
+    },
+    "/api/v1/research/capabilities": {
+      get: {
+        operationId: "getResearchCapabilities",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: {
+          "200": response("Research modes, limits, sources and explicit blockers", {
+            type: "object",
+          }),
+          "401": errorResponse("Authentication required"),
+        },
+      },
+    },
+    "/api/v1/research/projects": {
+      get: {
+        operationId: "listResearchProjects",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Account-isolated research projects", { type: "object" }) },
+      },
+      post: {
+        operationId: "createResearchProject",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "201": response("Research project created", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/plans": {
+      post: {
+        operationId: "createResearchPlan",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        parameters: [
+          { in: "header", name: "Idempotency-Key", required: true, schema: { type: "string" } },
+        ],
+        responses: {
+          "201": response("Pro-only research plan with versioned estimate or explicit blocker", {
+            type: "object",
+          }),
+          "403": errorResponse("Active Pro subscription required"),
+        },
+      },
+    },
+    "/api/v1/research/plans/{planId}/approve": {
+      post: {
+        operationId: "approveResearchBudget",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        parameters: [
+          { in: "path", name: "planId", required: true, schema: { type: "string" } },
+          { in: "header", name: "Idempotency-Key", required: true, schema: { type: "string" } },
+        ],
+        responses: {
+          "202": response("Financial reservation created and durable job queued", {
+            type: "object",
+          }),
+          "402": errorResponse("Insufficient credits"),
+          "403": errorResponse("Execution disabled or Pro required"),
+          "503": errorResponse("OpenAI, pricing or durable execution unavailable"),
+        },
+      },
+    },
+    "/api/v1/research/jobs/{jobId}": {
+      get: {
+        operationId: "getResearchJob",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        parameters: [{ in: "path", name: "jobId", required: true, schema: { type: "string" } }],
+        responses: { "200": response("Real persisted job progress", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/files": {
+      post: {
+        operationId: "uploadResearchFiles",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "403": errorResponse("Private R2 storage unavailable") },
+      },
+    },
+    "/api/v1/admin/research/status": {
+      get: {
+        operationId: "getAdminResearchStatus",
+        security: [{ bearerSession: [] }],
+        responses: {
+          "200": response("Research provider, model, cost and storage status", { type: "object" }),
           "403": errorResponse("RBAC and recent TOTP required"),
         },
       },

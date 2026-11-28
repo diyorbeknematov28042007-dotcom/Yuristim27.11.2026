@@ -19,7 +19,7 @@ systemRoutes.get("/status", (context) => {
     successResponse(
       {
         platform: "yuristim",
-        stage: "lawyer_directory",
+        stage: "research_engine",
         status: "operational",
         environment: config.APP_ENV,
       },
@@ -68,6 +68,9 @@ systemRoutes.get("/config/public", async (context) => {
           legalSemanticSearch: flags.legal_semantic_search,
           lawyerDirectory: flags.lawyer_directory,
           lawyerRecommendations: flags.lawyer_recommendations,
+          researchWorkspace: flags.research_workspace,
+          researchSourceDiscovery: flags.research_source_discovery,
+          researchExports: flags.research_exports,
         },
       },
       context.get("requestId"),
@@ -115,7 +118,7 @@ systemRoutes.get("/services", async (context) => {
           {
             id: "research",
             name: "Yuridik izlanish",
-            status: flags.research_execution ? "coming_soon" : "disabled",
+            status: flags.research_workspace ? "available" : "disabled",
           },
           {
             id: "lawyers",

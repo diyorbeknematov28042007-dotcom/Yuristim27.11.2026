@@ -1,6 +1,6 @@
 {
   "name": "@yuristim/api",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,6 +21,7 @@
     "@yuristim/logger": "workspace:*",
     "@yuristim/knowledge": "workspace:*",
     "@yuristim/lawyer": "workspace:*",
+    "@yuristim/research": "workspace:*",
     "@yuristim/security": "workspace:*",
     "@yuristim/validation": "workspace:*",
     "hono": "4.13.23",

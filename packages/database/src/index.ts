@@ -12,6 +12,9 @@ export interface FeatureFlagRepository {
 const falseFlagSnapshot = (): FeatureFlagSnapshot => ({
   ai_provider_execution: false,
   research_execution: false,
+  research_workspace: false,
+  research_source_discovery: false,
+  research_exports: false,
   real_payments: false,
   credit_purchases: false,
   pro_subscription_purchases: false,
@@ -103,3 +106,4 @@ export * from "./execution";
 export * from "./financial";
 export * from "./legal";
 export * from "./lawyer";
+export * from "./research";
