@@ -822,3 +822,7 @@ No new Worker, D1, R2, Queue, Workflow, Vectorize or paid service was created. O
 5. Production launch still requires privacy/retention review for verification evidence, moderation operations and account deletion/export effects, plus a recovery drill and real accessibility/client integration tests.
 
 Stage 10 Yuridik izlanish can reuse authenticated accounts, the Stage 05 reservation boundary, Stage 07 model gateway and Stage 08 verified legal retrieval without depending on Lawyer Directory state. This Draft PR must remain unmerged until Owner review, and Stage 10 must not begin before approval.
+
+
+### Stage 09 — Owner acceptance
+Owner approved partial Lawyer Directory backend. PR #7 merged into main: `980dee4938fc1fdd757816b63cce9c7ea5f867e8`. R2 private verification storage and provider-backed AI recommendation deferred until Stage 15 or earlier; authenticated Telegram E2E deferred to Stage 15. Real catalogue onboarding remains pending before launch; no fake profiles. Earlier blockers remain open. Stage 10 Research Engine may begin. No production or paid-resource authorization.
