@@ -51,6 +51,21 @@ describe("D1 foundation migrations", () => {
         "legal_provisions",
         "legal_ingestion_runs",
         "legal_quarantine",
+        "lawyer_profiles",
+        "lawyer_profile_specializations",
+        "lawyer_profile_languages",
+        "lawyer_verification_cases",
+        "lawyer_verification_documents",
+        "lawyer_verification_actions",
+        "lawyer_favorites",
+        "lawyer_profile_views",
+        "lawyer_contact_events",
+        "lawyer_reviews",
+        "lawyer_review_history",
+        "lawyer_review_replies",
+        "lawyer_complaints",
+        "lawyer_moderation_actions",
+        "lawyer_appeals",
       ]),
     );
   });
@@ -70,6 +85,8 @@ describe("D1 foundation migrations", () => {
       "0008_seed_ai_foundation.sql",
       "0009_legal_knowledge_base.sql",
       "0010_seed_verified_legal_sources.sql",
+      "0011_lawyer_directory.sql",
+      "0012_seed_lawyer_directory.sql",
     ]);
   });
 

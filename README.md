@@ -747,3 +747,78 @@ Stage 09 Yurist topish can consume the shared official-source/citation contracts
 
 ### Stage 08 — Owner acceptance
 Owner authorized proceeding to Stage 09 and acceptance of the partial Legal Knowledge Base foundation. PR #6 merged: `e49f65f9f964485ab81aafdba283734b1208d907`. Full legal corpus, authorized Lex.uz/Sud.uz bulk access and stable parsers, automatic ingestion/update, Vectorize/embeddings, R2 evidence archive and authenticated end-to-end tests remain open. Investigate authorized source access early; resolve production-critical coverage and verification before launch. Stage 07 blockers remain. Stage 09 Lawyer Directory may begin. No production authorization.
+
+## 20. Development Stage 09 — Yurist topish
+
+Status on 29.11.2026: **Partial — professional registration/profile, manual verification workflow, verified-only directory, deterministic recommendation foundation, favorites, contact metrics, reviews, cabinet analytics, complaints/moderation/appeals, migrations, automated gates and V3 deployment are implemented. Private verification-document upload and provider-backed AI reranking remain fail-closed.** Stage 10 has not started.
+
+### 20.1 Architecture and trust boundaries
+
+- `@yuristim/lawyer` owns the exact 20 approved specialization codes, UZ/RU/EN locale contracts, critical-profile-change rules, safe directory query normalization, issue-to-specialization matching and explicit storage/provider capability states. It contains no HTTP or D1 code.
+- `D1LawyerRepository` owns prepared database operations for profiles, verification, directory queries, favorites, contact events, reviews, complaints, moderation, appeals and cabinet/admin statistics. HTTP routes validate input and enforce authentication, CSRF, rate limits, feature flags and RBAC/TOTP before calling it.
+- Registration reuses an existing active Yuristim account. There is one professional profile per account. Only `verification_status=verified`, `directory_status=active` profiles whose verified revision equals the current profile revision can appear publicly.
+- Changes to professional type, name, status, region or licence identity automatically hide the profile and require reverification. A database trigger independently enforces this rule if a future code path bypasses the service layer.
+- Public directory projections deliberately exclude account IDs, licence identifiers, verification case/document records and moderation evidence. Private-document upload returns `FEATURE_DISABLED` while R2 is unavailable; D1 is not used as an unsafe file substitute.
+- Recommendation first maps the submitted issue to the approved registry and queries only current verified profiles. Provider reranking is reported as `blocked_provider_prerequisites`; it never invents a professional and ordinary search/filtering remains independent of AI providers.
+
+### 20.2 Database and service behavior
+
+Migrations `0011_lawyer_directory.sql` and `0012_seed_lawyer_directory.sql` add 16 strict/indexed tables for specializations, professional profiles/languages, verification cases/documents/actions, favorites, views, contact events, reviews/history/replies, complaints, moderation and appeals. Eight append-only triggers protect verification actions, contact events, review history and moderation actions. Foreign keys, one-profile-per-account, one primary specialization, one active review per reviewer/profile and one appeal per moderation action are database-enforced.
+
+Exactly 20 specializations from decision №025 are seeded in Uzbek, Russian and English. No real professional, rating, review, contact, client or service-completion record is seeded. Contact clicks are idempotent metrics and explicitly return `serviceConfirmed: false`; a contact action is required before review creation, but it is not proof that legal service was delivered. Self-review and duplicate active reviews are rejected.
+
+Verification remains manual: an applicant submits the current profile revision, and an Owner/Super Admin/Admin with a recent TOTP can approve or reject it with a reason. Rejection, resubmission, revocation and every decision are retained in audit history. Moderators can record reasoned warnings, restrictions, blocks, verification revocation and review hide/restore actions; professionals can appeal, and privileged admins decide appeals. Cabinet statistics expose only views, contact clicks, favorites, review count and average rating for 7/30/90-day windows and do not label them as clients.
+
+### 20.3 API surface
+
+All routes use `/api/v1`, the standard response envelope and server-side feature enforcement. Specialization discovery is public; directory and all account actions require an authenticated active account. Administrative routes additionally require RBAC and recent TOTP.
+
+| Area | Routes |
+| --- | --- |
+| Registry/directory | `GET /lawyers/specializations`, `GET /lawyers/directory`, `GET /lawyers/directory/:profileId`, `POST /lawyers/directory/:profileId/view` |
+| Recommendation | `POST /lawyers/recommendations` |
+| Professional | `POST /lawyers/professional/registration`, `GET/PATCH /lawyers/professional/profile`, `POST /lawyers/professional/verification/submit`, `GET /lawyers/professional/cabinet` |
+| Private documents | `POST /lawyers/professional/verification/documents` — fail-closed while R2 is disabled |
+| Favorites/contact | `GET /lawyers/favorites`, `PUT/DELETE /lawyers/favorites/:profileId`, `POST /lawyers/directory/:profileId/contact` |
+| Reviews | `GET/POST /lawyers/directory/:profileId/reviews`, `PATCH/DELETE /lawyers/reviews/:reviewId`, `PUT /lawyers/reviews/:reviewId/reply` |
+| Trust/safety | `POST /lawyers/complaints`, `POST /lawyers/appeals` |
+| Administration | `/admin/lawyers/verifications`, `/complaints`, `/appeals`, `/moderation/actions`, `/statistics` and decision endpoints |
+
+OpenAPI application version is `0.9.0`. The service registry reports `lawyers` as available, while private document storage and provider-backed recommendation enhancement expose their blocked prerequisites rather than fabricated results.
+
+### 20.4 Testing, staging and operational evidence
+
+Final local gates for the deployed code tree:
+
+| Check | Result |
+| --- | ---: |
+| `pnpm format:check` | passed |
+| `pnpm lint` | passed |
+| `pnpm typecheck` | passed |
+| `pnpm db:validate && pnpm db:migrate:local` | passed; 12 ordered migrations |
+| `pnpm test:api` | passed: 92 tests |
+| `pnpm test:design` | passed: 15 tests |
+| `pnpm test:workflow` | passed: 4 tests |
+| `pnpm build` | passed: Worker dry run and Design Preview production build |
+| `pnpm security:secrets` | passed; no known secret pattern |
+| `pnpm audit --prod --audit-level=high` | passed; no known vulnerability |
+
+The Stage 09 suite covers 20-specialization seeding, verified-only visibility, private-field exclusion, R2 fail-closed behavior, manual TOTP-protected approval, filtered search, registry-bound recommendation, favorites, idempotent contact tracking, service-confirmation disclaimer, review prerequisites/uniqueness, complaints, reasoned moderation, critical-change reverification, append-only records and foreign-key constraints. All previous Backend, Authentication, Financial, AI, Legal Knowledge, Design System and deployment-policy regressions also pass.
+
+GitHub Actions Quality run [#37](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/actions/runs/46192988109) passed for deployed source commit `b6abf7902cc05396ae967c45476ce87462e2360d`: formatting, lint, typecheck, migration/local D1, development smoke test, all tests, build, secret scan and dependency audit succeeded.
+
+Staging D1 records migrations `0011` and `0012`; remote checks returned 16 Lawyer Directory tables, 20 active specializations, 8 append-only triggers and zero foreign-key violations. Existing Worker deployment `99491e40-4053-4b5d-8066-e661ad19c5e9` (version `da2623cd-8493-47cf-91fd-780126ce10b8`) serves application `0.9.0` and exact deployed commit `b6abf7902cc05396ae967c45476ce87462e2360d` at <https://yuristim-api-v3-staging.diyorbeknematov28042007.workers.dev>.
+
+Real staging checks returned `/health` 200, D1-backed `/ready` 200, `/api/v1/version` 200, `/api/v1/status` 200, `/api/v1/services` 200 with Yurist topish available, `/api/v1/lawyers/specializations?locale=uz` 200 with 20 entries and OpenAPI 200. Protected directory access returned 401 without a session; unknown route returned 404, unsupported method 405 and an untrusted CORS origin 403. Authenticated professional and moderation flows were verified with synthetic workerd integration data, not represented as real staging users.
+
+No new Worker, D1, R2, Queue, Workflow, Vectorize or paid service was created. Only `yuristim-api-v3-staging` and `yuristim-db-v3-staging` were written. The five legacy Workers and four legacy D1 databases remain present and were not modified.
+
+### 20.5 Remaining blockers and Stage 10 readiness
+
+1. Cloudflare R2 still returns code `10042` (not enabled). Identity/licence/evidence file upload must remain blocked until the Owner explicitly enables billing and a private bucket, retention policy, malware/file validation and signed-access rules are approved.
+2. Gemini connectivity, OpenAI credentials and approved provider pricing remain the accepted Stage 07 blockers. The deterministic verified-profile matcher works without them; provider-backed semantic reranking is not presented as active AI recommendation.
+3. No real Telegram-authenticated staging session or real professional verification was used. End-to-end authenticated staging checks remain pending valid non-disclosed Telegram credentials and approved synthetic operator accounts.
+4. The staging catalogue is intentionally empty until a real applicant is manually verified. No fake professional, rating or contact data was inserted.
+5. Production launch still requires privacy/retention review for verification evidence, moderation operations and account deletion/export effects, plus a recovery drill and real accessibility/client integration tests.
+
+Stage 10 Yuridik izlanish can reuse authenticated accounts, the Stage 05 reservation boundary, Stage 07 model gateway and Stage 08 verified legal retrieval without depending on Lawyer Directory state. This Draft PR must remain unmerged until Owner review, and Stage 10 must not begin before approval.
