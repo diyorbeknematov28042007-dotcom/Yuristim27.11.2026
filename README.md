@@ -826,3 +826,85 @@ Stage 10 Yuridik izlanish can reuse authenticated accounts, the Stage 05 reserva
 
 ### Stage 09 — Owner acceptance
 Owner approved partial Lawyer Directory backend. PR #7 merged into main: `980dee4938fc1fdd757816b63cce9c7ea5f867e8`. R2 private verification storage and provider-backed AI recommendation deferred until Stage 15 or earlier; authenticated Telegram E2E deferred to Stage 15. Real catalogue onboarding remains pending before launch; no fake profiles. Earlier blockers remain open. Stage 10 Research Engine may begin. No production or paid-resource authorization.
+
+## 21. Development Stage 10 — Yuridik izlanish
+
+Status on 29.11.2026: **Partial — account-isolated research workspace, Pro/budget gates, source/provider contracts, versioned schema, Financial Core boundary, administration controls, local tests and V3 deployment are implemented. Real OpenAI research execution and durable background processing remain fail-closed because approved OpenAI credentials/pricing and Queue/Workflow are absent.** Stage 11 has not started.
+
+### 21.1 Architecture and execution safety
+
+- `@yuristim/research` owns framework-neutral Source Finder, Deep Research and Academic Research modes; APA/OSCOLA/Chicago/GOST citation contracts; the 3 concurrent job, 50 MB/file and 10 files/upload limits; bounded provider response handling; source normalization; and explicit infrastructure states.
+- `D1ResearchRepository` separates prepared D1 operations from HTTP transport. Projects, memory, plans, jobs, checkpoints, source links, reports, versions, notes and exports are scoped by `account_id`; cross-account reads return `404` and a database trigger rejects project-memory ownership mismatch.
+- A new research plan requires an active Pro subscription. Existing projects remain readable/manageable after Pro expiry. Daily lifecycle processing moves expired subscriptions to `read_only`, then archive after the configured grace boundary, and expires file references after 90 days while report text/metadata remain retained.
+- Planning records the selected mode, topic, clarification, geography, period, source types, citation style, source target and estimated units. Cost estimation uses the existing versioned `research.openai.reasoning` price key. Missing verified pricing records a visible `blocked` plan rather than inventing a price.
+- Approval rechecks active Pro, the 3-job limit, OpenAI secret, enabled Research model, `research_execution`, durable Queue binding and versioned price before calling the Stage 05 atomic reservation. The user-approved maximum cannot be exceeded. Queue delivery failure releases the reservation and marks the job failed. No hidden weaker-model fallback exists.
+- Jobs expose only persisted `completedSteps/totalSteps`, discovered and verified source counts. Checkpoints and append-only job events support cancellation/retry foundations; synthetic percentages are not generated. Since Queue/Workflow is not authorized, staging does not create or execute jobs.
+- OpenAI Responses adapter sends the exact admin-configured model and `high`/`max` reasoning, disables provider storage, requires provider usage metadata and never substitutes Gemini. OpenAI execution is not activated in staging.
+
+### 21.2 Sources, verification and reports
+
+The source registry contains six explicit adapters/boundaries:
+
+| Source | State | Trust/usage boundary |
+| --- | --- | --- |
+| OpenAlex | enabled metadata adapter | Bounded public metadata search; no full-text claim |
+| Crossref | enabled metadata adapter | DOI/publisher/abstract metadata; retraction remains `indeterminate` unless verified |
+| Semantic Scholar | enabled metadata adapter | Shared-throttle metadata search; optional key is secret-only |
+| Unpaywall | disabled pending contact email | DOI open-access lookup only; no paywall bypass |
+| Legal Knowledge Base | enabled curated boundary | Only Stage 08 verified versions/provisions |
+| Lex.uz | enabled official-link boundary | No unapproved scraping or access-control bypass |
+
+Provider responses are streamed into a bounded 2 MB parser; declared or actual oversized bodies are cancelled. Normalized sources record `metadata`, `abstract` or `full_text` scope, so an abstract-only source cannot be represented as fully reviewed. DOI and provider IDs are unique. Citation text is built only from stored source fields. No paper, author, DOI, legal rule or quotation is synthesized by the source layer.
+
+Report tables support source collection, analytical report, literature review, legal comparison, bibliography and research-gap types with appendable Markdown versions and content hashes. TXT/Markdown/BibTeX/RIS inline-export boundaries exist; PDF/DOCX and private uploaded files return `FEATURE_DISABLED` until private R2 is authorized. A completed verified report is required before any export is returned.
+
+Direct provider-network probes could not be executed from the current restricted development network. Adapter behavior, bounded parsing and normalization were tested with deterministic synthetic HTTP fixtures; these are not reported as real academic results.
+
+### 21.3 API and administration
+
+All user routes require an authenticated active account and server-side CSRF/session controls. Workspace routes are independently feature-controlled; plan creation additionally requires Pro. Administration requires RBAC plus a recent TOTP, and model/source mutation or emergency stop is Owner-only.
+
+| Area | Routes |
+| --- | --- |
+| Capabilities | `GET /api/v1/research/capabilities` |
+| Workspace | `GET/POST /api/v1/research/projects`, `GET /projects/:projectId`, `POST /projects/:projectId/notes` |
+| Planning | `POST /api/v1/research/plans`, `GET /plans/:planId`, `POST /plans/:planId/approve` |
+| Execution control | `GET /api/v1/research/jobs/:jobId`, `POST /jobs/:jobId/cancel` |
+| Storage/export | `POST /api/v1/research/files`, `POST /reports/:reportId/exports` |
+| Administration | `GET /api/v1/admin/research/status`, source registry reads/updates, model update, emergency stop |
+
+Emergency stop disables the Research model and execution feature flag and writes an append-only audit event. Source registry changes do not grant arbitrary URL access. OpenAPI application version is `0.10.0`; the service registry reports the research workspace as available while provider-backed execution and private storage expose their blocked prerequisites.
+
+### 21.4 Database, testing and staging
+
+Migrations `0013_research_engine.sql` and `0014_seed_research_foundation.sql` add strict/indexed registries and workspace/execution/report tables, ownership and uniqueness constraints, append-only job events, source trust metadata and safe initial feature states. They do not seed a research result, report, DOI, usage event, payment or revenue record.
+
+Final local gates for the deploy candidate:
+
+| Check | Result |
+| --- | ---: |
+| `pnpm format:check` | passed |
+| `pnpm lint` | passed |
+| `pnpm typecheck` | passed |
+| `pnpm db:validate` | passed; 14 ordered migrations |
+| `pnpm test:api` | passed: 99 tests |
+| `pnpm test:design` | passed: 15 tests |
+| `pnpm test:workflow` | passed: 4 tests |
+| `pnpm test:integration` | passed: 68 tests |
+| `pnpm test:security` | passed: 15 tests |
+| `pnpm build` | passed: Worker dry run and Design Preview production build |
+| `pnpm security:secrets` | passed; no known secret pattern |
+| `pnpm audit:dependencies` | passed; no known high vulnerability |
+
+The Stage 10 regression suite covers approved modes/limits, all four citation styles, source normalization, oversized provider bodies, Pro-only planning, explicit pricing blocker, account isolation, unauthenticated default deny, R2 fail-closed behavior, migration tracking, ownership triggers and DOI uniqueness. Full API/design/workflow/security results and remote deployment evidence are recorded after the final quality/deployment runs.
+
+### 21.5 Blockers and Stage 11 readiness
+
+1. OpenAI secret and Owner-approved `research.openai.reasoning` price are absent. Real reasoning calls, usage settlement, report generation and AI-assisted editing remain disabled; Gemini is not used as a substitute.
+2. Queue/Workflow authorization is absent. Durable parallel discovery, retry, checkpoint resume, notification and long-running cancellation execution remain blocked, even though their D1 state/contract boundaries exist.
+3. R2 remains unavailable. Private 50 MB files, ten-file uploads, PDF/DOCX exports and the 90-day file lifecycle cannot execute; D1 does not store binary documents as a workaround.
+4. Vectorize/embedding is absent. Stage 08 verified D1 FTS remains usable as a legal-source boundary, but semantic research reranking is not active.
+5. No real academic API response or OpenAI result was produced in this stage. Provider adapters use official API shapes and synthetic fixtures; real free API connectivity, provider rate behavior and provenance sampling remain required before enabling source discovery at scale.
+6. Full report/editor/export execution depends on verified sources plus the blocked durable/AI/storage prerequisites. Database/API boundaries are present, but these functions are not represented as completed user-facing research.
+
+Stage 11 Interaktiv huquqiy xizmatlar can reuse Authentication, Financial Core, versioned configuration and the verified Legal Knowledge Base independently of these research blockers. This Draft PR must remain unmerged until Owner review, and Stage 11 must not begin before approval.
