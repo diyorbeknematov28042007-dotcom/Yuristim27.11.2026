@@ -14,7 +14,8 @@ import {
 import { lawyerRepositoryFor } from "../services/lawyer";
 import type { AppBindings } from "../types";
 
-const requireRoles = (roles: readonly string[]): MiddlewareHandler<AppBindings> =>
+const requireRoles =
+  (roles: readonly string[]): MiddlewareHandler<AppBindings> =>
   async (context, next) => {
     const principal = context.get("principal");
     if (principal === undefined) throw new AppError("UNAUTHORIZED", "Authentication required");
@@ -53,19 +54,21 @@ adminLawyerRoutes.post(
   requireRoles(["owner", "super_admin", "admin"]),
   async (context) => {
     const input = validateInput(
-      z.object({
-        decision: z.enum(["approved", "rejected"]),
-        reasonCode: z.string().trim().min(2).max(64).nullable().default(null),
-        note: z.string().trim().max(2000).nullable().default(null),
-      }).superRefine((value, issue) => {
-        if (value.decision === "rejected" && value.reasonCode === null) {
-          issue.addIssue({
-            code: "custom",
-            path: ["reasonCode"],
-            message: "Rejection reason is required",
-          });
-        }
-      }),
+      z
+        .object({
+          decision: z.enum(["approved", "rejected"]),
+          reasonCode: z.string().trim().min(2).max(64).nullable().default(null),
+          note: z.string().trim().max(2000).nullable().default(null),
+        })
+        .superRefine((value, issue) => {
+          if (value.decision === "rejected" && value.reasonCode === null) {
+            issue.addIssue({
+              code: "custom",
+              path: ["reasonCode"],
+              message: "Rejection reason is required",
+            });
+          }
+        }),
       await parseJsonBody(context.req.raw),
     );
     await lawyerRepositoryFor(context).decideVerification({
