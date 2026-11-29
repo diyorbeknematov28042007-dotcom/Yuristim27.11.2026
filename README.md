@@ -976,7 +976,36 @@ Authenticated user routes:
 
 Administration under `/api/v1/admin/interactive` requires admin RBAC plus recent TOTP. Admin can inspect rules/parameters, create drafts and use Owner/Super Admin approval, rollback and per-service emergency stop/resume. Legal-basis URLs are restricted to approved official domains; reasons are stored as hashes in append-only audit actions. The OpenAPI application version is `0.11.0`.
 
-### 22.5 Current blockers and Stage 12 boundary
+### 22.5 Testing and V3 staging evidence
+
+Final local gates for the deployed source tree:
+
+| Check | Result |
+| --- | ---: |
+| `pnpm format:check` | passed |
+| `pnpm lint` | passed |
+| `pnpm typecheck` | passed |
+| `pnpm db:validate && pnpm db:migrate:local` | passed; 17 ordered migrations |
+| `pnpm test:api` | passed: 119 tests |
+| `pnpm test:design` | passed: 15 tests |
+| `pnpm test:workflow` | passed: 4 tests |
+| `pnpm test:integration` | passed: 77 tests |
+| `pnpm test:security` | passed: 15 tests |
+| `pnpm build` | passed: Worker dry run and Design Preview production build |
+| `pnpm security:secrets` | passed; no known secret pattern |
+| `pnpm audit:dependencies` | passed; no known vulnerability |
+
+The Stage 11 suite covers all eight calculators, verified legal multipliers/formulas, rule-version-driven coefficients, money bounds, schedules, deadline rollover, historical effective-date selection, cross-service rule rejection, zero-credit/AI-free persistence, idempotency, fail-closed state-duty/fine behavior, account-isolated history/reminders, RBAC/TOTP, append-only administration actions and all previous backend/design/deployment regressions.
+
+Staging D1 records migrations `0016` and `0017`. Remote verification returned 8 rule sets, 6 approved rule versions, 2 central parameters and versions, 4 protection triggers and zero foreign-key violations. Calculation, reminder, holiday and court tables remain empty: no synthetic user result or unverified legal/calendar/catalog record was inserted.
+
+Existing Worker deployment `bf7a221c-ceff-412d-9e7e-c324df9fb787` (version `70f62d7a-afbb-4ec4-9224-c57ad0142aa5`) serves application `0.11.0` and GitHub commit `90f7ba21a76153dd75698e60dca2c0f98e30a54e` at <https://yuristim-api-v3-staging.diyorbeknematov28042007.workers.dev>. Existing D1 and secret bindings were preserved; observability, persistent logs/traces and query-string redaction remain enabled.
+
+Real staging checks returned `/health` 200, D1-backed `/ready` 200, `/api/v1/version` 200 with the exact commit, `/api/v1/status` 200, `/api/v1/services` 200 and OpenAPI 200. Protected Interactive Services returned 401 without a session; unknown route returned 404, unsupported method 405 and untrusted CORS 403. Authenticated calculations and administration were verified with isolated synthetic workerd fixtures, not represented as real staging users or legal results.
+
+No new Worker, D1, R2, Queue, Workflow, Vectorize or paid service was created. Only `yuristim-api-v3-staging` and `yuristim-db-v3-staging` were written; legacy and production resources were not modified.
+
+### 22.6 Current blockers and Stage 12 boundary
 
 1. The complete official State Duty annex/rate taxonomy has not been verified into atomic rule versions. State-duty calculations therefore remain fail-closed.
 2. No complete current official offence/fine registry is imported. Fine calculations remain fail-closed; state-database lookup and payment are intentionally out of scope.
