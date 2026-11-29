@@ -41,7 +41,7 @@ describe("API gateway public endpoints", () => {
     expect(response.status).toBe(200);
     expect(await json(response)).toMatchObject({
       success: true,
-      data: { application: "0.10.1", api: "v1" },
+      data: { application: "0.11.0", api: "v1" },
     });
   });
 
@@ -59,7 +59,7 @@ describe("API gateway public endpoints", () => {
     expect(response.status).toBe(200);
     expect(await json(response)).toMatchObject({
       success: true,
-      data: { openapi: "3.1.0", info: { version: "0.10.1" } },
+      data: { openapi: "3.1.0", info: { version: "0.11.0" } },
     });
   });
 

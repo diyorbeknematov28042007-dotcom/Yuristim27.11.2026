@@ -19,7 +19,7 @@ systemRoutes.get("/status", (context) => {
     successResponse(
       {
         platform: "yuristim",
-        stage: "research_engine",
+        stage: "interactive_services",
         status: "operational",
         environment: config.APP_ENV,
       },
@@ -71,6 +71,7 @@ systemRoutes.get("/config/public", async (context) => {
           researchWorkspace: flags.research_workspace,
           researchSourceDiscovery: flags.research_source_discovery,
           researchExports: flags.research_exports,
+          interactiveServices: flags.interactive_services,
         },
       },
       context.get("requestId"),
@@ -125,7 +126,11 @@ systemRoutes.get("/services", async (context) => {
             name: "Yurist topish",
             status: flags.lawyer_directory ? "available" : "disabled",
           },
-          { id: "interactive", name: "Interaktiv xizmatlar", status: "coming_soon" },
+          {
+            id: "interactive",
+            name: "Interaktiv xizmatlar",
+            status: flags.interactive_services ? "available" : "disabled",
+          },
           {
             id: "documents",
             name: "Hujjatlar",

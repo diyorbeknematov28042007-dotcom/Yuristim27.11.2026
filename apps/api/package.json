@@ -1,6 +1,6 @@
 {
   "name": "@yuristim/api",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,6 +20,7 @@
     "@yuristim/errors": "workspace:*",
     "@yuristim/logger": "workspace:*",
     "@yuristim/knowledge": "workspace:*",
+    "@yuristim/interactive": "workspace:*",
     "@yuristim/lawyer": "workspace:*",
     "@yuristim/research": "workspace:*",
     "@yuristim/security": "workspace:*",

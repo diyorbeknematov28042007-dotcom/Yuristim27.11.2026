@@ -22,6 +22,7 @@ export const featureFlagKeys = [
   "legal_semantic_search",
   "lawyer_directory",
   "lawyer_recommendations",
+  "interactive_services",
 ] as const;
 
 export type FeatureFlagKey = (typeof featureFlagKeys)[number];
