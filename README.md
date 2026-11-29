@@ -840,6 +840,7 @@ Status on 29.11.2026: **Partial — account-isolated research workspace, Pro/bud
 - Approval rechecks active Pro, the 3-job limit, OpenAI secret, enabled Research model, `research_execution`, durable Queue binding and versioned price before calling the Stage 05 atomic reservation. The user-approved maximum cannot be exceeded. Queue delivery failure releases the reservation and marks the job failed. No hidden weaker-model fallback exists.
 - Jobs expose only persisted `completedSteps/totalSteps`, discovered and verified source counts. Checkpoints and append-only job events support cancellation/retry foundations; synthetic percentages are not generated. Since Queue/Workflow is not authorized, staging does not create or execute jobs.
 - OpenAI Responses adapter sends the exact admin-configured model and `high`/`max` reasoning, disables provider storage, requires provider usage metadata and never substitutes Gemini. OpenAI execution is not activated in staging.
+- Manual staging deployment accepts only a full 40-character commit SHA that exists on GitHub and belongs to `development/stage-10-research-engine`; workflow inputs enter the shell only through a validated environment variable, and the GitHub `staging` environment remains the approval boundary.
 
 ### 21.2 Sources, verification and reports
 
