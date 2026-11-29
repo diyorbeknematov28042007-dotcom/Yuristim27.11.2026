@@ -1016,3 +1016,7 @@ No new Worker, D1, R2, Queue, Workflow, Vectorize or paid service was created. O
 7. Full user-facing UZ/RU/EN explanatory copy and the calculator interfaces belong to Stage 12; this stage exposes localized catalogs and language-neutral calculation contracts only.
 
 Stage 12 Frontend Development may consume these APIs after Owner review and merge. This Draft PR must remain unmerged until Owner approval, and Stage 12 must not begin before that approval.
+
+
+### Stage 11 — Owner acceptance
+Owner approved partial Interactive Legal Services backend. PR #9 merged into main: `151675f601a39355322baa6edeb39acb0a87ccbe`. Resolve by Stage 15: official state duty and fine registries, verified holiday calendar, court directory, remaining inheritance/labor/deadline/jurisdiction rules, notification adapter, and final legal verification of all formulas and effective-dated parameters. Unsupported calculations remain fail-closed. Earlier blockers remain open. Stage 12 Web and Telegram Mini App frontend development may begin using the approved Stage 06 design system and existing APIs. No production or paid-resource authorization.
