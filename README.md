@@ -915,3 +915,7 @@ Real staging checks returned `/health` 200, D1-backed `/ready` 200, `/api/v1/ver
 6. Full report/editor/export execution depends on verified sources plus the blocked durable/AI/storage prerequisites. Database/API boundaries are present, but these functions are not represented as completed user-facing research.
 
 Stage 11 Interaktiv huquqiy xizmatlar can reuse Authentication, Financial Core, versioned configuration and the verified Legal Knowledge Base independently of these research blockers. This Draft PR must remain unmerged until Owner review, and Stage 11 must not begin before approval.
+
+
+### Stage 10 — Owner acceptance
+Owner approved partial Research Engine backend foundation. PR #8 merged into main: `05dd56f8c40bb01210ee83ef50ca217c1d66692a`. Resolve remaining blockers by Stage 15: OpenAI credentials and approved pricing, durable Queue/Workflow execution, private R2 storage and PDF/DOCX exports, Semantic Scholar rate-limit/backoff, approved Unpaywall contact email, authenticated real-user E2E, real AI report generation and rewriting, and remaining research lifecycle requirements. Earlier blockers remain open. Stage 11 Interactive Legal Services may begin. No production or paid-resource authorization.
