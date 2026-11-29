@@ -826,3 +826,92 @@ Stage 10 Yuridik izlanish can reuse authenticated accounts, the Stage 05 reserva
 
 ### Stage 09 — Owner acceptance
 Owner approved partial Lawyer Directory backend. PR #7 merged into main: `980dee4938fc1fdd757816b63cce9c7ea5f867e8`. R2 private verification storage and provider-backed AI recommendation deferred until Stage 15 or earlier; authenticated Telegram E2E deferred to Stage 15. Real catalogue onboarding remains pending before launch; no fake profiles. Earlier blockers remain open. Stage 10 Research Engine may begin. No production or paid-resource authorization.
+
+## 21. Development Stage 10 — Yuridik izlanish
+
+Status on 29.11.2026: **Partial — account-isolated research workspace, Pro/budget gates, source/provider contracts, versioned schema, Financial Core boundary, administration controls, local tests and V3 deployment are implemented. Real OpenAI research execution and durable background processing remain fail-closed because approved OpenAI credentials/pricing and Queue/Workflow are absent.** Stage 11 has not started.
+
+### 21.1 Architecture and execution safety
+
+- `@yuristim/research` owns framework-neutral Source Finder, Deep Research and Academic Research modes; APA/OSCOLA/Chicago/GOST citation contracts; the 3 concurrent job, 50 MB/file and 10 files/upload limits; bounded provider response handling; source normalization; and explicit infrastructure states.
+- `D1ResearchRepository` separates prepared D1 operations from HTTP transport. Projects, folders, tags, memory, plans, jobs, checkpoints, source links, reports, versions, notes, citation audits and exports are scoped by `account_id`; cross-account reads return `404`. Database triggers reject cross-account links throughout the plan/job/report/note/organization graph.
+- A new research plan requires an active Pro subscription. Existing projects remain readable/manageable after Pro expiry. Daily lifecycle processing moves expired subscriptions to `read_only`, then archive after the configured grace boundary, and expires file references after 90 days while report text/metadata remain retained.
+- Planning records the selected mode, topic, clarification, geography, period, source types, citation style, source target and estimated units. Cost estimation uses the existing versioned `research.openai.reasoning` price key. Missing verified pricing records a visible `blocked` plan rather than inventing a price.
+- Approval rechecks active Pro, the 3-job limit, OpenAI secret, enabled Research model, `research_execution`, durable Queue binding and versioned price before calling the Stage 05 atomic reservation. The user-approved maximum cannot be exceeded. Approval and reservation are idempotent, so a retried request cannot create a second job or debit; Queue delivery failure releases only the reservation created by that request and marks the job failed. No hidden weaker-model fallback exists.
+- Jobs expose only persisted `completedSteps/totalSteps`, discovered and verified source counts. Checkpoints and append-only job events support cancellation/retry foundations; synthetic percentages are not generated. Cancelling a queued job immediately settles it at zero actual cost and returns the unused reserve, while running work enters `cancel_requested` for an executor to checkpoint and settle actual usage. Since Queue/Workflow is not authorized, staging does not execute jobs.
+- OpenAI Responses adapter sends the exact admin-configured model and `high`/`max` reasoning, disables provider storage, requires provider usage metadata and never substitutes Gemini. OpenAI execution is not activated in staging.
+- Manual staging deployment accepts only a full 40-character commit SHA that exists on GitHub and belongs to `development/stage-10-research-engine`; workflow inputs enter the shell only through a validated environment variable, and the GitHub `staging` environment remains the approval boundary.
+
+### 21.2 Sources, verification and reports
+
+The source registry contains six explicit adapters/boundaries:
+
+| Source | State | Trust/usage boundary |
+| --- | --- | --- |
+| OpenAlex | enabled metadata adapter | Bounded public metadata search; no full-text claim |
+| Crossref | enabled metadata adapter | DOI/publisher/abstract metadata; retraction remains `indeterminate` unless verified |
+| Semantic Scholar | enabled metadata adapter | Shared-throttle metadata search; optional key is secret-only |
+| Unpaywall | disabled pending contact email | DOI open-access lookup only; no paywall bypass |
+| Legal Knowledge Base | enabled curated boundary | Only Stage 08 verified versions/provisions |
+| Lex.uz | enabled official-link boundary | No unapproved scraping or access-control bypass |
+
+Provider responses are streamed into a bounded 2 MB parser; declared or actual oversized bodies are cancelled. Normalized sources record `metadata`, `abstract` or `full_text` scope, so an abstract-only source cannot be represented as fully reviewed. Conservative verification records DOI syntax, author/publisher presence, HTTPS location, retraction state and review scope without pretending that a stored URL was fetched. DOI/provider-ID deduplication and append-only source checks are available. Citation text is built only from stored source fields. No paper, author, DOI, legal rule or quotation is synthesized by the source layer.
+
+Report tables support source collection, analytical report, literature review, legal comparison, bibliography and research-gap types with appendable Markdown versions and content hashes. User edits append a new immutable version. TXT/Markdown/BibTeX/RIS inline exports use stored report/source metadata and append a citation audit; PDF/DOCX and private uploaded files return `FEATURE_DISABLED` until private R2 is authorized. A completed report with at least one included, verified and non-retracted source is required before any export is returned.
+
+Direct public-API connectivity probes on 29.11.2026 returned valid HTTP 200 metadata responses from OpenAlex and Crossref. Semantic Scholar returned HTTP 429, confirming that shared public throttling must be treated as a retryable provider limit rather than fabricated success. No probe response was stored or represented as a completed research result. Adapter behavior, bounded parsing and normalization were also tested with deterministic synthetic HTTP fixtures.
+
+### 21.3 API and administration
+
+All user routes require an authenticated active account and server-side CSRF/session controls. Workspace routes are independently feature-controlled; plan creation additionally requires Pro. Administration requires RBAC plus a recent TOTP, and model/source mutation or emergency stop is Owner-only.
+
+| Area | Routes |
+| --- | --- |
+| Capabilities | `GET /api/v1/research/capabilities` |
+| Workspace | project list/create/read/update/archive; consent-bound project memory; project library; folders, tags, organization; note list/create/update/delete |
+| Planning | `POST /api/v1/research/plans`, `GET /plans/:planId`, `POST /plans/:planId/approve` |
+| Execution control | `GET /api/v1/research/jobs/:jobId`, `POST /jobs/:jobId/cancel` |
+| Reports/export | report list/read/edit/version history; `POST /reports/:reportId/exports`; `POST /api/v1/research/files` remains R2-blocked |
+| Administration | `GET /api/v1/admin/research/status`, source registry reads/updates, model update, emergency stop |
+
+Emergency stop disables the Research model and execution feature flag and writes an append-only audit event without retaining the operator's raw reason in general metadata. Source registry changes do not grant arbitrary URL access. OpenAPI application version is `0.10.1`; the service registry reports the research workspace as available while provider-backed execution and private storage expose their blocked prerequisites.
+
+### 21.4 Database, testing and staging
+
+Migrations `0013_research_engine.sql`, `0014_seed_research_foundation.sql` and `0015_research_workspace_hardening.sql` add strict/indexed registries and workspace/execution/report tables, full ownership constraints, append-only job/source/citation evidence, source trust metadata, folder/tag organization and safe initial feature states. They do not seed a research result, report, DOI, usage event, payment or revenue record.
+
+Final local gates for the deploy candidate:
+
+| Check | Result |
+| --- | ---: |
+| `pnpm format:check` | passed |
+| `pnpm lint` | passed |
+| `pnpm typecheck` | passed |
+| `pnpm db:validate` | passed; 15 ordered migrations |
+| `pnpm test:api` | passed: 102 tests |
+| `pnpm test:design` | passed: 15 tests |
+| `pnpm test:workflow` | passed: 4 tests |
+| `pnpm test:integration` | passed: 69 tests |
+| `pnpm test:security` | passed: 15 tests |
+| `pnpm build` | passed: Worker dry run and Design Preview production build |
+| `pnpm security:secrets` | passed; no known secret pattern |
+| `pnpm audit:dependencies` | passed; no known high vulnerability |
+
+The Stage 10 regression suite covers approved modes/limits, all four citation styles, conservative source verification/deduplication, oversized provider bodies, Pro-only planning, explicit pricing blocker, account isolation, workspace organization/memory/notes, report versioning and verified-source exports, unauthenticated default deny, R2 fail-closed behavior, migration tracking, ownership triggers and DOI uniqueness. Synthetic fixtures remain test-only and are never represented as real research.
+
+Staging D1 records migrations `0013`–`0015`. Remote verification returned the four workspace-hardening tables, 10 research ownership triggers, four new append-only source/citation triggers and zero foreign-key violations. No synthetic research result, report, source, financial transaction or user was inserted.
+
+Existing Worker `yuristim-api-v3-staging` deployment `d6e4bbd4-7155-4d87-8244-58be690554d3` (version `dd44aeb5-4e2c-4015-a650-4146a5a6ff63`) serves application `0.10.1` and exact GitHub commit `6a02737b721c3611e7825f05080c57ead7aa5d9d` at <https://yuristim-api-v3-staging.diyorbeknematov28042007.workers.dev>. Existing D1 and secret bindings were preserved; observability, logs, traces and query-string redaction remain enabled.
+
+Real staging checks returned `/health` 200, D1-backed `/ready` 200, `/api/v1/version` 200, `/api/v1/status` 200, `/api/v1/services` 200 and OpenAPI 200. Protected Research capabilities/projects returned 401 without a session; an unknown route returned 404, an unsupported method 405 and an untrusted CORS origin 403. No authenticated real-user research was executed. No Worker, D1, R2, Queue, Workflow, Vectorize or paid service was created.
+
+### 21.5 Blockers and Stage 11 readiness
+
+1. OpenAI secret and Owner-approved `research.openai.reasoning` price are absent. Real reasoning calls, usage settlement, report generation and AI-assisted editing remain disabled; Gemini is not used as a substitute.
+2. Queue/Workflow authorization is absent. Durable parallel discovery, retry, checkpoint resume, notification and long-running cancellation execution remain blocked, even though their D1 state/contract boundaries exist.
+3. R2 remains unavailable. Private 50 MB files, ten-file uploads, PDF/DOCX exports and the 90-day file lifecycle cannot execute; D1 does not store binary documents as a workaround.
+4. Vectorize/embedding is absent. Stage 08 verified D1 FTS remains usable as a legal-source boundary, but semantic research reranking is not active.
+5. OpenAlex and Crossref public connectivity was confirmed, while Semantic Scholar returned HTTP 429 under its shared throttle. No real OpenAI result or completed research was produced. Provider retry/backoff, provenance sampling and approved production request policies remain required before enabling discovery at scale.
+6. Full report/editor/export execution depends on verified sources plus the blocked durable/AI/storage prerequisites. Database/API boundaries are present, but these functions are not represented as completed user-facing research.
+
+Stage 11 Interaktiv huquqiy xizmatlar can reuse Authentication, Financial Core, versioned configuration and the verified Legal Knowledge Base independently of these research blockers. This Draft PR must remain unmerged until Owner review, and Stage 11 must not begin before approval.

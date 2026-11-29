@@ -38,9 +38,9 @@ export const openApiDocument = {
   openapi: "3.1.0",
   info: {
     title: "Yuristim Backend API",
-    version: "0.9.0",
+    version: "0.10.1",
     description:
-      "Development Stage 09 verified lawyer directory, moderation, legal knowledge, AI, financial, authentication and account contract.",
+      "Development Stage 10 account-isolated research workspace, fail-closed Deep Research execution, legal knowledge, AI, financial, authentication and account contract.",
   },
   servers: [
     {
@@ -617,6 +617,205 @@ export const openApiDocument = {
         security: [{ bearerSession: [] }],
         responses: {
           "201": response("Append-only moderation action recorded", { type: "object" }),
+          "403": errorResponse("RBAC and recent TOTP required"),
+        },
+      },
+    },
+    "/api/v1/research/capabilities": {
+      get: {
+        operationId: "getResearchCapabilities",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: {
+          "200": response("Research modes, limits, sources and explicit blockers", {
+            type: "object",
+          }),
+          "401": errorResponse("Authentication required"),
+        },
+      },
+    },
+    "/api/v1/research/projects": {
+      get: {
+        operationId: "listResearchProjects",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Account-isolated research projects", { type: "object" }) },
+      },
+      post: {
+        operationId: "createResearchProject",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "201": response("Research project created", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/projects/{projectId}": {
+      get: {
+        operationId: "getResearchProject",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Account-owned research project", { type: "object" }) },
+      },
+      patch: {
+        operationId: "updateResearchProject",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Research project updated", { type: "object" }) },
+      },
+      delete: {
+        operationId: "archiveResearchProject",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "204": { description: "Research project archived" } },
+      },
+    },
+    "/api/v1/research/projects/{projectId}/memory": {
+      get: {
+        operationId: "getResearchProjectMemory",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Consent-bound isolated project memory", { type: "object" }) },
+      },
+      put: {
+        operationId: "upsertResearchProjectMemory",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Project memory stored", { type: "object" }) },
+      },
+      delete: {
+        operationId: "deleteResearchProjectMemory",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "204": { description: "Project memory deleted" } },
+      },
+    },
+    "/api/v1/research/projects/{projectId}/library": {
+      get: {
+        operationId: "getResearchProjectLibrary",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Project source library", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/projects/{projectId}/notes": {
+      get: {
+        operationId: "listResearchNotes",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Project notes", { type: "object" }) },
+      },
+      post: {
+        operationId: "createResearchNote",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "201": response("Project note created", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/folders": {
+      get: {
+        operationId: "listResearchFolders",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Account research folders", { type: "object" }) },
+      },
+      post: {
+        operationId: "createResearchFolder",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "201": response("Research folder created", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/tags": {
+      get: {
+        operationId: "listResearchTags",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Account research tags", { type: "object" }) },
+      },
+      post: {
+        operationId: "createResearchTag",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "201": response("Research tag created", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/plans": {
+      post: {
+        operationId: "createResearchPlan",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        parameters: [
+          { in: "header", name: "Idempotency-Key", required: true, schema: { type: "string" } },
+        ],
+        responses: {
+          "201": response("Pro-only research plan with versioned estimate or explicit blocker", {
+            type: "object",
+          }),
+          "403": errorResponse("Active Pro subscription required"),
+        },
+      },
+    },
+    "/api/v1/research/plans/{planId}/approve": {
+      post: {
+        operationId: "approveResearchBudget",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        parameters: [
+          { in: "path", name: "planId", required: true, schema: { type: "string" } },
+          { in: "header", name: "Idempotency-Key", required: true, schema: { type: "string" } },
+        ],
+        responses: {
+          "202": response("Financial reservation created and durable job queued", {
+            type: "object",
+          }),
+          "402": errorResponse("Insufficient credits"),
+          "403": errorResponse("Execution disabled or Pro required"),
+          "503": errorResponse("OpenAI, pricing or durable execution unavailable"),
+        },
+      },
+    },
+    "/api/v1/research/jobs/{jobId}": {
+      get: {
+        operationId: "getResearchJob",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        parameters: [{ in: "path", name: "jobId", required: true, schema: { type: "string" } }],
+        responses: { "200": response("Real persisted job progress", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/jobs/{jobId}/cancel": {
+      post: {
+        operationId: "cancelResearchJob",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: {
+          "202": response("Cancellation persisted; unused queued reservation returned", {
+            type: "object",
+          }),
+        },
+      },
+    },
+    "/api/v1/research/reports": {
+      get: {
+        operationId: "listResearchReports",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Account research reports", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/reports/{reportId}": {
+      get: {
+        operationId: "getResearchReport",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Current report version", { type: "object" }) },
+      },
+      patch: {
+        operationId: "editResearchReport",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("New user-edited report version", { type: "object" }) },
+      },
+    },
+    "/api/v1/research/reports/{reportId}/exports": {
+      post: {
+        operationId: "exportResearchReport",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: {
+          "201": response("Inline Markdown, TXT, BibTeX or RIS export", { type: "object" }),
+          "403": errorResponse("PDF and DOCX require private R2 storage"),
+        },
+      },
+    },
+    "/api/v1/research/files": {
+      post: {
+        operationId: "uploadResearchFiles",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "403": errorResponse("Private R2 storage unavailable") },
+      },
+    },
+    "/api/v1/admin/research/status": {
+      get: {
+        operationId: "getAdminResearchStatus",
+        security: [{ bearerSession: [] }],
+        responses: {
+          "200": response("Research provider, model, cost and storage status", { type: "object" }),
           "403": errorResponse("RBAC and recent TOTP required"),
         },
       },

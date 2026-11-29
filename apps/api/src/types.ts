@@ -28,6 +28,10 @@ export type GatewayVariables = {
 };
 
 export type AppBindings = {
-  Bindings: Env & AppSecrets;
+  Bindings: Env &
+    AppSecrets & {
+      RESEARCH_JOBS?: Queue;
+      RESEARCH_FILES?: R2Bucket;
+    };
   Variables: GatewayVariables;
 };

@@ -26,10 +26,13 @@ import { legalRoutes } from "./routes/legal";
 import { adminLegalRoutes } from "./routes/admin-legal";
 import { lawyerRoutes } from "./routes/lawyers";
 import { adminLawyerRoutes } from "./routes/admin-lawyers";
+import { researchRoutes } from "./routes/research";
+import { adminResearchRoutes } from "./routes/admin-research";
 import {
   D1AIRepository,
   D1FinancialRepository,
   D1LegalKnowledgeRepository,
+  D1ResearchRepository,
 } from "@yuristim/database";
 import type { AppBindings } from "./types";
 
@@ -73,6 +76,8 @@ app.route("/api/v1/legal", legalRoutes);
 app.route("/api/v1/admin/legal", adminLegalRoutes);
 app.route("/api/v1/lawyers", lawyerRoutes);
 app.route("/api/v1/admin/lawyers", adminLawyerRoutes);
+app.route("/api/v1/research", researchRoutes);
+app.route("/api/v1/admin/research", adminResearchRoutes);
 
 const knownPaths = new Set([
   "/health",
@@ -158,6 +163,17 @@ const knownPaths = new Set([
   "/api/v1/admin/lawyers/appeals",
   "/api/v1/admin/lawyers/moderation/actions",
   "/api/v1/admin/lawyers/statistics",
+  "/api/v1/research/capabilities",
+  "/api/v1/research/projects",
+  "/api/v1/research/folders",
+  "/api/v1/research/tags",
+  "/api/v1/research/plans",
+  "/api/v1/research/reports",
+  "/api/v1/research/files",
+  "/api/v1/admin/research/status",
+  "/api/v1/admin/research/sources",
+  "/api/v1/admin/research/model",
+  "/api/v1/admin/research/emergency-stop",
 ]);
 
 app.notFound((context) => {
@@ -251,6 +267,12 @@ const scheduled = async (controller: ScheduledController, env: Env): Promise<voi
     }
     if (controller.cron === "0 19 * * SUN") {
       await repository.grantWeeklyToActiveAccounts(now);
+    }
+    if (controller.cron === "15 19 * * *") {
+      await new D1ResearchRepository(env.DB, {
+        timeoutMs: 30_000,
+        signal: abortController.signal,
+      }).lifecycleSweep(now.toISOString());
     }
   } finally {
     clearTimeout(timeout);

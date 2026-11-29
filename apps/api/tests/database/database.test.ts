@@ -66,6 +66,17 @@ describe("D1 foundation migrations", () => {
         "lawyer_complaints",
         "lawyer_moderation_actions",
         "lawyer_appeals",
+        "research_projects",
+        "research_plans",
+        "research_jobs",
+        "research_job_events",
+        "research_sources",
+        "research_reports",
+        "research_report_versions",
+        "research_project_folders",
+        "research_project_tags",
+        "research_source_checks",
+        "research_citation_audits",
       ]),
     );
   });
@@ -87,6 +98,9 @@ describe("D1 foundation migrations", () => {
       "0010_seed_verified_legal_sources.sql",
       "0011_lawyer_directory.sql",
       "0012_seed_lawyer_directory.sql",
+      "0013_research_engine.sql",
+      "0014_seed_research_foundation.sql",
+      "0015_research_workspace_hardening.sql",
     ]);
   });
 
@@ -200,5 +214,76 @@ describe("D1 foundation migrations", () => {
         .bind("financial-append-entry")
         .run(),
     ).rejects.toThrow(/append-only/);
+  });
+
+  it("enforces research workspace ownership and source uniqueness", async () => {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO accounts (id, telegram_user_id) VALUES (?1, ?2)").bind(
+        "research-owner-a",
+        830000301,
+      ),
+      env.DB.prepare("INSERT INTO accounts (id, telegram_user_id) VALUES (?1, ?2)").bind(
+        "research-owner-b",
+        830000302,
+      ),
+    ]);
+    await env.DB.prepare(
+      `INSERT INTO research_projects (id, account_id, title, locale, created_at, updated_at)
+       VALUES ('research-project-a', 'research-owner-a', 'Synthetic', 'uz', ?1, ?1)`,
+    )
+      .bind(new Date().toISOString())
+      .run();
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO research_project_memory (project_id, account_id, content, consent_version, updated_at)
+         VALUES ('research-project-a', 'research-owner-b', 'cross-account', 'v1', ?1)`,
+      )
+        .bind(new Date().toISOString())
+        .run(),
+    ).rejects.toThrow(/ownership mismatch/);
+
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO research_notes (id, project_id, account_id, title, content, created_at, updated_at)
+         VALUES ('cross-owner-note', 'research-project-a', 'research-owner-b', 'Bad', '', ?1, ?1)`,
+      )
+        .bind(new Date().toISOString())
+        .run(),
+    ).rejects.toThrow(/ownership mismatch/);
+
+    await env.DB.prepare(
+      "INSERT INTO research_folders (id, account_id, name, created_at) VALUES ('folder-b', 'research-owner-b', 'B', ?1)",
+    )
+      .bind(new Date().toISOString())
+      .run();
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO research_project_folders (project_id, folder_id, account_id, assigned_at)
+         VALUES ('research-project-a', 'folder-b', 'research-owner-a', ?1)`,
+      )
+        .bind(new Date().toISOString())
+        .run(),
+    ).rejects.toThrow(/ownership mismatch/);
+
+    await env.DB.prepare(
+      `INSERT INTO research_sources (
+        id, provider, external_id, title, authors_json, doi, official_url, content_scope,
+        verification_status, retraction_status, created_at
+      ) VALUES ('research-source-a', 'crossref', 'source-a', 'Synthetic', '[]', '10.1000/unique',
+        'https://doi.org/10.1000/unique', 'metadata', 'pending', 'not_checked', ?1)`,
+    )
+      .bind(new Date().toISOString())
+      .run();
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO research_sources (
+          id, provider, external_id, title, authors_json, doi, official_url, content_scope,
+          verification_status, retraction_status, created_at
+        ) VALUES ('research-source-b', 'openalex', 'source-b', 'Duplicate DOI', '[]', '10.1000/unique',
+          'https://doi.org/10.1000/unique', 'metadata', 'pending', 'not_checked', ?1)`,
+      )
+        .bind(new Date().toISOString())
+        .run(),
+    ).rejects.toThrow();
   });
 });

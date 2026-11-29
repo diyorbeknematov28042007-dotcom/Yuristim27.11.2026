@@ -667,7 +667,7 @@ export class D1FinancialRepository {
     maxMicrocredits: number;
     expiresAt: string;
     now: string;
-  }): Promise<{ id: string; status: string; estimatedMicrocredits: number }> {
+  }): Promise<{ id: string; status: string; estimatedMicrocredits: number; created: boolean }> {
     assertSafePositive(input.maxMicrocredits, "maxMicrocredits");
     if (new Date(input.expiresAt).getTime() <= new Date(input.now).getTime()) {
       throw new AppError("VALIDATION_ERROR", "Reservation expiry must be in the future");
@@ -696,6 +696,7 @@ export class D1FinancialRepository {
         id: existing.id,
         status: existing.status,
         estimatedMicrocredits: existing.estimated_microcredits,
+        created: false,
       };
     }
 
@@ -843,7 +844,7 @@ export class D1FinancialRepository {
           limitMicrocredits: budget.limit_microcredits,
         });
       }
-      return { id: reservationId, status: "active", estimatedMicrocredits: amount };
+      return { id: reservationId, status: "active", estimatedMicrocredits: amount, created: true };
     } catch (cause) {
       const raced = await runD1Operation(
         () =>
@@ -866,6 +867,7 @@ export class D1FinancialRepository {
           id: raced.id,
           status: raced.status,
           estimatedMicrocredits: raced.estimated_microcredits,
+          created: false,
         };
       }
       const balance = await this.getBalance(input.accountId);
