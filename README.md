@@ -899,6 +899,12 @@ Final local gates for the deploy candidate:
 
 The Stage 10 regression suite covers approved modes/limits, all four citation styles, conservative source verification/deduplication, oversized provider bodies, Pro-only planning, explicit pricing blocker, account isolation, workspace organization/memory/notes, report versioning and verified-source exports, unauthenticated default deny, R2 fail-closed behavior, migration tracking, ownership triggers and DOI uniqueness. Synthetic fixtures remain test-only and are never represented as real research.
 
+Staging D1 records migrations `0013`–`0015`. Remote verification returned the four workspace-hardening tables, 10 research ownership triggers, four new append-only source/citation triggers and zero foreign-key violations. No synthetic research result, report, source, financial transaction or user was inserted.
+
+Existing Worker `yuristim-api-v3-staging` deployment `d6e4bbd4-7155-4d87-8244-58be690554d3` (version `dd44aeb5-4e2c-4015-a650-4146a5a6ff63`) serves application `0.10.1` and exact GitHub commit `6a02737b721c3611e7825f05080c57ead7aa5d9d` at <https://yuristim-api-v3-staging.diyorbeknematov28042007.workers.dev>. Existing D1 and secret bindings were preserved; observability, logs, traces and query-string redaction remain enabled.
+
+Real staging checks returned `/health` 200, D1-backed `/ready` 200, `/api/v1/version` 200, `/api/v1/status` 200, `/api/v1/services` 200 and OpenAPI 200. Protected Research capabilities/projects returned 401 without a session; an unknown route returned 404, an unsupported method 405 and an untrusted CORS origin 403. No authenticated real-user research was executed. No Worker, D1, R2, Queue, Workflow, Vectorize or paid service was created.
+
 ### 21.5 Blockers and Stage 11 readiness
 
 1. OpenAI secret and Owner-approved `research.openai.reasoning` price are absent. Real reasoning calls, usage settlement, report generation and AI-assisted editing remain disabled; Gemini is not used as a substitute.
