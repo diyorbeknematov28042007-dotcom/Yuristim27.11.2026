@@ -76,7 +76,7 @@ const providerFetch = async <T>(url: URL, signal: AbortSignal): Promise<T> =>
   boundedJson<T>(
     await fetch(url, {
       signal,
-      headers: { accept: "application/json", "user-agent": "Yuristim-Research/0.10" },
+      headers: { accept: "application/json", "user-agent": "Yuristim-Research/0.10.1" },
     }),
   );
 
@@ -211,7 +211,7 @@ export class SemanticScholarSourceAdapter {
     );
     const headers = new Headers({
       accept: "application/json",
-      "user-agent": "Yuristim-Research/0.10",
+      "user-agent": "Yuristim-Research/0.10.1",
     });
     if (this.apiKey !== undefined) headers.set("x-api-key", this.apiKey);
     const payload = await boundedJson<{
@@ -377,6 +377,136 @@ export const citationFromSource = (
   if (style === "chicago")
     return `${authors}. “${source.title}.” ${source.publisher ?? "Nashriyot ko‘rsatilmagan"}, ${year}. ${doi}.`;
   return `${authors}. ${source.title}. — ${source.publisher ?? "Nashriyot ko‘rsatilmagan"}, ${year}. — ${doi}.`;
+};
+
+export type SourceVerificationCheck = {
+  type: "doi" | "author" | "publisher" | "availability" | "retraction" | "full_text";
+  status: "passed" | "failed" | "indeterminate";
+  reason: string;
+};
+
+export type SourceVerificationResult = {
+  eligibleForReport: boolean;
+  checks: SourceVerificationCheck[];
+};
+
+export const verifyNormalizedSource = (
+  source: NormalizedResearchSource,
+): SourceVerificationResult => {
+  const checks: SourceVerificationCheck[] = [];
+  checks.push({
+    type: "doi",
+    status:
+      source.doi === null
+        ? "indeterminate"
+        : cleanDoi(source.doi) === source.doi
+          ? "passed"
+          : "failed",
+    reason: source.doi === null ? "doi_not_supplied" : "doi_syntax_checked",
+  });
+  checks.push({
+    type: "author",
+    status: source.authors.length > 0 ? "passed" : "indeterminate",
+    reason: source.authors.length > 0 ? "author_metadata_present" : "author_metadata_missing",
+  });
+  checks.push({
+    type: "publisher",
+    status: source.publisher === null ? "indeterminate" : "passed",
+    reason: source.publisher === null ? "publisher_metadata_missing" : "publisher_metadata_present",
+  });
+  const urlStatus: SourceVerificationCheck["status"] = (() => {
+    try {
+      return new URL(source.officialUrl).protocol === "https:" ? "passed" : "failed";
+    } catch {
+      return "failed";
+    }
+  })();
+  checks.push({
+    type: "availability",
+    status: urlStatus,
+    reason: urlStatus === "passed" ? "https_location_present_not_fetched" : "invalid_official_url",
+  });
+  checks.push({
+    type: "retraction",
+    status:
+      source.retractionStatus === "retracted"
+        ? "failed"
+        : source.retractionStatus === "no_signal"
+          ? "passed"
+          : "indeterminate",
+    reason: `retraction_${source.retractionStatus}`,
+  });
+  checks.push({
+    type: "full_text",
+    status: source.accessLevel === "full_text" ? "passed" : "indeterminate",
+    reason:
+      source.accessLevel === "full_text" ? "full_text_available" : `${source.accessLevel}_only`,
+  });
+  return {
+    eligibleForReport:
+      source.title.length > 0 && urlStatus === "passed" && source.retractionStatus !== "retracted",
+    checks,
+  };
+};
+
+export const deduplicateResearchSources = (
+  sources: NormalizedResearchSource[],
+): NormalizedResearchSource[] => {
+  const seen = new Set<string>();
+  const unique: NormalizedResearchSource[] = [];
+  for (const source of sources) {
+    const key =
+      source.doi === null ? `${source.provider}:${source.externalId}` : `doi:${source.doi}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(source);
+  }
+  return unique;
+};
+
+const exportKey = (source: NormalizedResearchSource, index: number): string => {
+  const author = source.authors[0]?.split(/\s+/u).at(-1) ?? "source";
+  const year = source.publishedAt?.slice(0, 4) ?? "nd";
+  const normalized = `${author}${year}${index + 1}`.replace(/[^A-Za-z0-9_-]/gu, "");
+  return normalized.length > 0 ? normalized : `source${index + 1}`;
+};
+
+export const exportBibliography = (
+  sources: NormalizedResearchSource[],
+  format: "bibtex" | "ris",
+): string => {
+  if (format === "ris") {
+    return sources
+      .flatMap((source) => [
+        "TY  - JOUR",
+        `TI  - ${source.title}`,
+        ...source.authors.map((author) => `AU  - ${author}`),
+        ...(source.publishedAt === null ? [] : [`PY  - ${source.publishedAt.slice(0, 4)}`]),
+        ...(source.publisher === null ? [] : [`JO  - ${source.publisher}`]),
+        ...(source.doi === null ? [] : [`DO  - ${source.doi}`]),
+        `UR  - ${source.officialUrl}`,
+        "ER  - ",
+        "",
+      ])
+      .join("\n");
+  }
+  return sources
+    .map((source, index) => {
+      const fields = [
+        `  title = {${source.title.replace(/[{}]/gu, "")}}`,
+        ...(source.authors.length === 0
+          ? []
+          : [`  author = {${source.authors.join(" and ").replace(/[{}]/gu, "")}}`]),
+        ...(source.publishedAt === null ? [] : [`  year = {${source.publishedAt.slice(0, 4)}}`]),
+        ...(source.publisher === null
+          ? []
+          : [`  journal = {${source.publisher.replace(/[{}]/gu, "")}}`]),
+        ...(source.doi === null ? [] : [`  doi = {${source.doi}}`]),
+        `  url = {${source.officialUrl}}`,
+      ];
+      return `@article{${exportKey(source, index)},\n${fields.join(",\n")}\n}`;
+    })
+    .join("\n\n");
 };
 
 export const researchInfrastructureState = {

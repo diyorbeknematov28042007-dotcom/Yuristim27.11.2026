@@ -1,8 +1,11 @@
 import {
   citationFromSource,
   CrossrefSourceAdapter,
+  deduplicateResearchSources,
+  exportBibliography,
   normalizeResearchTopic,
   researchLimits,
+  verifyNormalizedSource,
   type NormalizedResearchSource,
 } from "@yuristim/research";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -91,5 +94,37 @@ describe("Research domain", () => {
     await expect(
       new CrossrefSourceAdapter().search("synthetic", 1, new AbortController().signal),
     ).rejects.toThrow("provider_payload_too_large");
+  });
+
+  it("keeps source verification evidence conservative", () => {
+    const verification = verifyNormalizedSource(source);
+    expect(verification.eligibleForReport).toBe(true);
+    expect(verification.checks).toContainEqual(
+      expect.objectContaining({ type: "doi", status: "passed" }),
+    );
+    expect(verification.checks).toContainEqual(
+      expect.objectContaining({
+        type: "full_text",
+        status: "indeterminate",
+        reason: "metadata_only",
+      }),
+    );
+    expect(verification.checks).toContainEqual(
+      expect.objectContaining({ type: "retraction", status: "indeterminate" }),
+    );
+    expect(
+      verifyNormalizedSource({ ...source, retractionStatus: "retracted" }).eligibleForReport,
+    ).toBe(false);
+  });
+
+  it("deduplicates DOI records and exports only stored metadata", () => {
+    const unique = deduplicateResearchSources([
+      source,
+      { ...source, provider: "openalex", externalId: "duplicate" },
+      { ...source, doi: null, externalId: "without-doi" },
+    ]);
+    expect(unique).toHaveLength(2);
+    expect(exportBibliography(unique, "bibtex")).toContain("10.1000/test");
+    expect(exportBibliography(unique, "ris")).toContain("TY  - JOUR");
   });
 });

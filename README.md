@@ -834,11 +834,11 @@ Status on 29.11.2026: **Partial — account-isolated research workspace, Pro/bud
 ### 21.1 Architecture and execution safety
 
 - `@yuristim/research` owns framework-neutral Source Finder, Deep Research and Academic Research modes; APA/OSCOLA/Chicago/GOST citation contracts; the 3 concurrent job, 50 MB/file and 10 files/upload limits; bounded provider response handling; source normalization; and explicit infrastructure states.
-- `D1ResearchRepository` separates prepared D1 operations from HTTP transport. Projects, memory, plans, jobs, checkpoints, source links, reports, versions, notes and exports are scoped by `account_id`; cross-account reads return `404` and a database trigger rejects project-memory ownership mismatch.
+- `D1ResearchRepository` separates prepared D1 operations from HTTP transport. Projects, folders, tags, memory, plans, jobs, checkpoints, source links, reports, versions, notes, citation audits and exports are scoped by `account_id`; cross-account reads return `404`. Database triggers reject cross-account links throughout the plan/job/report/note/organization graph.
 - A new research plan requires an active Pro subscription. Existing projects remain readable/manageable after Pro expiry. Daily lifecycle processing moves expired subscriptions to `read_only`, then archive after the configured grace boundary, and expires file references after 90 days while report text/metadata remain retained.
 - Planning records the selected mode, topic, clarification, geography, period, source types, citation style, source target and estimated units. Cost estimation uses the existing versioned `research.openai.reasoning` price key. Missing verified pricing records a visible `blocked` plan rather than inventing a price.
-- Approval rechecks active Pro, the 3-job limit, OpenAI secret, enabled Research model, `research_execution`, durable Queue binding and versioned price before calling the Stage 05 atomic reservation. The user-approved maximum cannot be exceeded. Queue delivery failure releases the reservation and marks the job failed. No hidden weaker-model fallback exists.
-- Jobs expose only persisted `completedSteps/totalSteps`, discovered and verified source counts. Checkpoints and append-only job events support cancellation/retry foundations; synthetic percentages are not generated. Since Queue/Workflow is not authorized, staging does not create or execute jobs.
+- Approval rechecks active Pro, the 3-job limit, OpenAI secret, enabled Research model, `research_execution`, durable Queue binding and versioned price before calling the Stage 05 atomic reservation. The user-approved maximum cannot be exceeded. Approval and reservation are idempotent, so a retried request cannot create a second job or debit; Queue delivery failure releases only the reservation created by that request and marks the job failed. No hidden weaker-model fallback exists.
+- Jobs expose only persisted `completedSteps/totalSteps`, discovered and verified source counts. Checkpoints and append-only job events support cancellation/retry foundations; synthetic percentages are not generated. Cancelling a queued job immediately settles it at zero actual cost and returns the unused reserve, while running work enters `cancel_requested` for an executor to checkpoint and settle actual usage. Since Queue/Workflow is not authorized, staging does not execute jobs.
 - OpenAI Responses adapter sends the exact admin-configured model and `high`/`max` reasoning, disables provider storage, requires provider usage metadata and never substitutes Gemini. OpenAI execution is not activated in staging.
 - Manual staging deployment accepts only a full 40-character commit SHA that exists on GitHub and belongs to `development/stage-10-research-engine`; workflow inputs enter the shell only through a validated environment variable, and the GitHub `staging` environment remains the approval boundary.
 
@@ -855,11 +855,11 @@ The source registry contains six explicit adapters/boundaries:
 | Legal Knowledge Base | enabled curated boundary | Only Stage 08 verified versions/provisions |
 | Lex.uz | enabled official-link boundary | No unapproved scraping or access-control bypass |
 
-Provider responses are streamed into a bounded 2 MB parser; declared or actual oversized bodies are cancelled. Normalized sources record `metadata`, `abstract` or `full_text` scope, so an abstract-only source cannot be represented as fully reviewed. DOI and provider IDs are unique. Citation text is built only from stored source fields. No paper, author, DOI, legal rule or quotation is synthesized by the source layer.
+Provider responses are streamed into a bounded 2 MB parser; declared or actual oversized bodies are cancelled. Normalized sources record `metadata`, `abstract` or `full_text` scope, so an abstract-only source cannot be represented as fully reviewed. Conservative verification records DOI syntax, author/publisher presence, HTTPS location, retraction state and review scope without pretending that a stored URL was fetched. DOI/provider-ID deduplication and append-only source checks are available. Citation text is built only from stored source fields. No paper, author, DOI, legal rule or quotation is synthesized by the source layer.
 
-Report tables support source collection, analytical report, literature review, legal comparison, bibliography and research-gap types with appendable Markdown versions and content hashes. TXT/Markdown/BibTeX/RIS inline-export boundaries exist; PDF/DOCX and private uploaded files return `FEATURE_DISABLED` until private R2 is authorized. A completed verified report is required before any export is returned.
+Report tables support source collection, analytical report, literature review, legal comparison, bibliography and research-gap types with appendable Markdown versions and content hashes. User edits append a new immutable version. TXT/Markdown/BibTeX/RIS inline exports use stored report/source metadata and append a citation audit; PDF/DOCX and private uploaded files return `FEATURE_DISABLED` until private R2 is authorized. A completed report with at least one included, verified and non-retracted source is required before any export is returned.
 
-Direct provider-network probes could not be executed from the current restricted development network. Adapter behavior, bounded parsing and normalization were tested with deterministic synthetic HTTP fixtures; these are not reported as real academic results.
+Direct public-API connectivity probes on 29.11.2026 returned valid HTTP 200 metadata responses from OpenAlex and Crossref. Semantic Scholar returned HTTP 429, confirming that shared public throttling must be treated as a retryable provider limit rather than fabricated success. No probe response was stored or represented as a completed research result. Adapter behavior, bounded parsing and normalization were also tested with deterministic synthetic HTTP fixtures.
 
 ### 21.3 API and administration
 
@@ -868,17 +868,17 @@ All user routes require an authenticated active account and server-side CSRF/ses
 | Area | Routes |
 | --- | --- |
 | Capabilities | `GET /api/v1/research/capabilities` |
-| Workspace | `GET/POST /api/v1/research/projects`, `GET /projects/:projectId`, `POST /projects/:projectId/notes` |
+| Workspace | project list/create/read/update/archive; consent-bound project memory; project library; folders, tags, organization; note list/create/update/delete |
 | Planning | `POST /api/v1/research/plans`, `GET /plans/:planId`, `POST /plans/:planId/approve` |
 | Execution control | `GET /api/v1/research/jobs/:jobId`, `POST /jobs/:jobId/cancel` |
-| Storage/export | `POST /api/v1/research/files`, `POST /reports/:reportId/exports` |
+| Reports/export | report list/read/edit/version history; `POST /reports/:reportId/exports`; `POST /api/v1/research/files` remains R2-blocked |
 | Administration | `GET /api/v1/admin/research/status`, source registry reads/updates, model update, emergency stop |
 
-Emergency stop disables the Research model and execution feature flag and writes an append-only audit event. Source registry changes do not grant arbitrary URL access. OpenAPI application version is `0.10.0`; the service registry reports the research workspace as available while provider-backed execution and private storage expose their blocked prerequisites.
+Emergency stop disables the Research model and execution feature flag and writes an append-only audit event without retaining the operator's raw reason in general metadata. Source registry changes do not grant arbitrary URL access. OpenAPI application version is `0.10.1`; the service registry reports the research workspace as available while provider-backed execution and private storage expose their blocked prerequisites.
 
 ### 21.4 Database, testing and staging
 
-Migrations `0013_research_engine.sql` and `0014_seed_research_foundation.sql` add strict/indexed registries and workspace/execution/report tables, ownership and uniqueness constraints, append-only job events, source trust metadata and safe initial feature states. They do not seed a research result, report, DOI, usage event, payment or revenue record.
+Migrations `0013_research_engine.sql`, `0014_seed_research_foundation.sql` and `0015_research_workspace_hardening.sql` add strict/indexed registries and workspace/execution/report tables, full ownership constraints, append-only job/source/citation evidence, source trust metadata, folder/tag organization and safe initial feature states. They do not seed a research result, report, DOI, usage event, payment or revenue record.
 
 Final local gates for the deploy candidate:
 
@@ -887,17 +887,17 @@ Final local gates for the deploy candidate:
 | `pnpm format:check` | passed |
 | `pnpm lint` | passed |
 | `pnpm typecheck` | passed |
-| `pnpm db:validate` | passed; 14 ordered migrations |
-| `pnpm test:api` | passed: 99 tests |
+| `pnpm db:validate` | passed; 15 ordered migrations |
+| `pnpm test:api` | passed: 102 tests |
 | `pnpm test:design` | passed: 15 tests |
 | `pnpm test:workflow` | passed: 4 tests |
-| `pnpm test:integration` | passed: 68 tests |
+| `pnpm test:integration` | passed: 69 tests |
 | `pnpm test:security` | passed: 15 tests |
 | `pnpm build` | passed: Worker dry run and Design Preview production build |
 | `pnpm security:secrets` | passed; no known secret pattern |
 | `pnpm audit:dependencies` | passed; no known high vulnerability |
 
-The Stage 10 regression suite covers approved modes/limits, all four citation styles, source normalization, oversized provider bodies, Pro-only planning, explicit pricing blocker, account isolation, unauthenticated default deny, R2 fail-closed behavior, migration tracking, ownership triggers and DOI uniqueness. Full API/design/workflow/security results and remote deployment evidence are recorded after the final quality/deployment runs.
+The Stage 10 regression suite covers approved modes/limits, all four citation styles, conservative source verification/deduplication, oversized provider bodies, Pro-only planning, explicit pricing blocker, account isolation, workspace organization/memory/notes, report versioning and verified-source exports, unauthenticated default deny, R2 fail-closed behavior, migration tracking, ownership triggers and DOI uniqueness. Synthetic fixtures remain test-only and are never represented as real research.
 
 ### 21.5 Blockers and Stage 11 readiness
 
@@ -905,7 +905,7 @@ The Stage 10 regression suite covers approved modes/limits, all four citation st
 2. Queue/Workflow authorization is absent. Durable parallel discovery, retry, checkpoint resume, notification and long-running cancellation execution remain blocked, even though their D1 state/contract boundaries exist.
 3. R2 remains unavailable. Private 50 MB files, ten-file uploads, PDF/DOCX exports and the 90-day file lifecycle cannot execute; D1 does not store binary documents as a workaround.
 4. Vectorize/embedding is absent. Stage 08 verified D1 FTS remains usable as a legal-source boundary, but semantic research reranking is not active.
-5. No real academic API response or OpenAI result was produced in this stage. Provider adapters use official API shapes and synthetic fixtures; real free API connectivity, provider rate behavior and provenance sampling remain required before enabling source discovery at scale.
+5. OpenAlex and Crossref public connectivity was confirmed, while Semantic Scholar returned HTTP 429 under its shared throttle. No real OpenAI result or completed research was produced. Provider retry/backoff, provenance sampling and approved production request policies remain required before enabling discovery at scale.
 6. Full report/editor/export execution depends on verified sources plus the blocked durable/AI/storage prerequisites. Database/API boundaries are present, but these functions are not represented as completed user-facing research.
 
 Stage 11 Interaktiv huquqiy xizmatlar can reuse Authentication, Financial Core, versioned configuration and the verified Legal Knowledge Base independently of these research blockers. This Draft PR must remain unmerged until Owner review, and Stage 11 must not begin before approval.

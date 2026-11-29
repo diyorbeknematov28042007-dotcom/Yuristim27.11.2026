@@ -103,6 +103,208 @@ export class D1ResearchRepository {
     return result.results;
   }
 
+  async updateProject(input: {
+    accountId: string;
+    projectId: string;
+    title: string;
+    description: string;
+    locale: "uz" | "ru" | "en";
+    now: string;
+  }): Promise<Record<string, unknown>> {
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `UPDATE research_projects SET title = ?1, description = ?2, locale = ?3, updated_at = ?4
+             WHERE id = ?5 AND account_id = ?6 AND status <> 'deleted'`,
+          )
+          .bind(
+            input.title,
+            input.description,
+            input.locale,
+            input.now,
+            input.projectId,
+            input.accountId,
+          )
+          .run(),
+      this.policy,
+    );
+    if (result.meta.changes !== 1) throw new AppError("NOT_FOUND", "Research project not found");
+    return this.project(input.accountId, input.projectId);
+  }
+
+  async archiveProject(accountId: string, projectId: string, now: string): Promise<void> {
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            "UPDATE research_projects SET status = 'archived', updated_at = ?1 WHERE id = ?2 AND account_id = ?3 AND status <> 'deleted'",
+          )
+          .bind(now, projectId, accountId)
+          .run(),
+      this.policy,
+    );
+    if (result.meta.changes !== 1) throw new AppError("NOT_FOUND", "Research project not found");
+  }
+
+  async projectMemory(
+    accountId: string,
+    projectId: string,
+  ): Promise<Record<string, unknown> | null> {
+    await this.project(accountId, projectId);
+    return runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `SELECT content, consent_version AS consentVersion, updated_at AS updatedAt
+             FROM research_project_memory WHERE project_id = ?1 AND account_id = ?2`,
+          )
+          .bind(projectId, accountId)
+          .first<Record<string, unknown>>(),
+      this.policy,
+    );
+  }
+
+  async upsertProjectMemory(input: {
+    accountId: string;
+    projectId: string;
+    content: string;
+    consentVersion: string;
+    now: string;
+  }): Promise<Record<string, unknown>> {
+    await this.project(input.accountId, input.projectId);
+    await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `INSERT INTO research_project_memory (project_id, account_id, content, consent_version, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(project_id) DO UPDATE SET content = excluded.content,
+               consent_version = excluded.consent_version, updated_at = excluded.updated_at
+             WHERE research_project_memory.account_id = excluded.account_id`,
+          )
+          .bind(input.projectId, input.accountId, input.content, input.consentVersion, input.now)
+          .run(),
+      this.policy,
+    );
+    const memory = await this.projectMemory(input.accountId, input.projectId);
+    if (memory === null) throw new AppError("SERVICE_UNAVAILABLE", "Project memory was not stored");
+    return memory;
+  }
+
+  async deleteProjectMemory(accountId: string, projectId: string): Promise<void> {
+    await this.project(accountId, projectId);
+    await runD1Operation(
+      () =>
+        this.database
+          .prepare("DELETE FROM research_project_memory WHERE project_id = ?1 AND account_id = ?2")
+          .bind(projectId, accountId)
+          .run(),
+      this.policy,
+    );
+  }
+
+  async listFolders(accountId: string): Promise<Record<string, unknown>[]> {
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            "SELECT id, name, created_at AS createdAt FROM research_folders WHERE account_id = ?1 ORDER BY name LIMIT 100",
+          )
+          .bind(accountId)
+          .all<Record<string, unknown>>(),
+      this.policy,
+    );
+    return result.results;
+  }
+
+  async createFolder(
+    accountId: string,
+    name: string,
+    now: string,
+  ): Promise<Record<string, unknown>> {
+    const id = crypto.randomUUID();
+    await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            "INSERT INTO research_folders (id, account_id, name, created_at) VALUES (?1, ?2, ?3, ?4)",
+          )
+          .bind(id, accountId, name, now)
+          .run(),
+      this.policy,
+    );
+    return { id, name, createdAt: now };
+  }
+
+  async listTags(accountId: string): Promise<Record<string, unknown>[]> {
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            "SELECT id, name, created_at AS createdAt FROM research_tags WHERE account_id = ?1 ORDER BY name LIMIT 200",
+          )
+          .bind(accountId)
+          .all<Record<string, unknown>>(),
+      this.policy,
+    );
+    return result.results;
+  }
+
+  async createTag(accountId: string, name: string, now: string): Promise<Record<string, unknown>> {
+    const id = crypto.randomUUID();
+    await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            "INSERT INTO research_tags (id, account_id, name, created_at) VALUES (?1, ?2, ?3, ?4)",
+          )
+          .bind(id, accountId, name, now)
+          .run(),
+      this.policy,
+    );
+    return { id, name, createdAt: now };
+  }
+
+  async organizeProject(input: {
+    accountId: string;
+    projectId: string;
+    folderId: string | null;
+    tagIds: string[];
+    now: string;
+  }): Promise<void> {
+    await this.project(input.accountId, input.projectId);
+    const statements: D1PreparedStatement[] = [
+      this.database
+        .prepare("DELETE FROM research_project_folders WHERE project_id = ?1 AND account_id = ?2")
+        .bind(input.projectId, input.accountId),
+      this.database
+        .prepare("DELETE FROM research_project_tags WHERE project_id = ?1 AND account_id = ?2")
+        .bind(input.projectId, input.accountId),
+    ];
+    if (input.folderId !== null) {
+      statements.push(
+        this.database
+          .prepare(
+            `INSERT INTO research_project_folders (project_id, folder_id, account_id, assigned_at)
+             VALUES (?1, ?2, ?3, ?4)`,
+          )
+          .bind(input.projectId, input.folderId, input.accountId, input.now),
+      );
+    }
+    for (const tagId of input.tagIds) {
+      statements.push(
+        this.database
+          .prepare(
+            `INSERT INTO research_project_tags (project_id, tag_id, account_id, assigned_at)
+             VALUES (?1, ?2, ?3, ?4)`,
+          )
+          .bind(input.projectId, tagId, input.accountId, input.now),
+      );
+    }
+    await runD1Operation(() => this.database.batch(statements), this.policy);
+  }
+
   async createPlan(input: ResearchPlanInput): Promise<Record<string, unknown>> {
     await this.project(input.accountId, input.projectId);
     const existing = await runD1Operation(
@@ -200,7 +402,7 @@ export class D1ResearchRepository {
     reservationId: string;
     maxMicrocredits: number;
     now: string;
-  }): Promise<Record<string, unknown>> {
+  }): Promise<{ job: Record<string, unknown>; created: boolean }> {
     const plan = await this.plan(input.accountId, input.planId);
     if (plan.status === "approved") {
       const existing = await runD1Operation(
@@ -214,7 +416,7 @@ export class D1ResearchRepository {
       if (existing === null) {
         throw new AppError("SERVICE_UNAVAILABLE", "Approved research job is incomplete");
       }
-      return this.job(input.accountId, existing.id);
+      return { job: await this.job(input.accountId, existing.id), created: false };
     }
     if (plan.status !== "awaiting_approval") {
       throw new AppError("CONFLICT", "Research plan is not awaiting approval");
@@ -258,7 +460,7 @@ export class D1ResearchRepository {
         ]),
       this.policy,
     );
-    return this.job(input.accountId, input.jobId);
+    return { job: await this.job(input.accountId, input.jobId), created: true };
   }
 
   async job(accountId: string, jobId: string): Promise<Record<string, unknown>> {
@@ -283,16 +485,17 @@ export class D1ResearchRepository {
   }
 
   async cancelJob(accountId: string, jobId: string, now: string): Promise<Record<string, unknown>> {
-    await this.job(accountId, jobId);
+    const current = await this.job(accountId, jobId);
     await runD1Operation(
       () =>
         this.database.batch([
           this.database
             .prepare(
               `UPDATE research_jobs SET status = CASE
-                WHEN status IN ('queued', 'running', 'paused') THEN 'cancel_requested'
+                WHEN status = 'queued' THEN 'cancelled'
+                WHEN status IN ('running', 'paused') THEN 'cancel_requested'
                 WHEN status = 'blocked' THEN 'cancelled' ELSE status END,
-                finished_at = CASE WHEN status = 'blocked' THEN ?1 ELSE finished_at END,
+                finished_at = CASE WHEN status IN ('queued', 'blocked') THEN ?1 ELSE finished_at END,
                 updated_at = ?1 WHERE id = ?2 AND account_id = ?3`,
             )
             .bind(now, jobId, accountId),
@@ -305,7 +508,7 @@ export class D1ResearchRepository {
         ]),
       this.policy,
     );
-    return this.job(accountId, jobId);
+    return { ...(await this.job(accountId, jobId)), previousStatus: current.status };
   }
 
   async failQueuedJob(
@@ -359,6 +562,284 @@ export class D1ResearchRepository {
       content: input.content,
       createdAt: input.now,
     };
+  }
+
+  async listNotes(accountId: string, projectId: string): Promise<Record<string, unknown>[]> {
+    await this.project(accountId, projectId);
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `SELECT id, project_id AS projectId, title, content, created_at AS createdAt,
+              updated_at AS updatedAt FROM research_notes
+             WHERE account_id = ?1 AND project_id = ?2 ORDER BY updated_at DESC LIMIT 200`,
+          )
+          .bind(accountId, projectId)
+          .all<Record<string, unknown>>(),
+      this.policy,
+    );
+    return result.results;
+  }
+
+  async updateNote(input: {
+    accountId: string;
+    noteId: string;
+    title: string;
+    content: string;
+    now: string;
+  }): Promise<Record<string, unknown>> {
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `UPDATE research_notes SET title = ?1, content = ?2, updated_at = ?3
+             WHERE id = ?4 AND account_id = ?5`,
+          )
+          .bind(input.title, input.content, input.now, input.noteId, input.accountId)
+          .run(),
+      this.policy,
+    );
+    if (result.meta.changes !== 1) throw new AppError("NOT_FOUND", "Research note not found");
+    const note = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `SELECT id, project_id AS projectId, title, content, created_at AS createdAt,
+              updated_at AS updatedAt FROM research_notes WHERE id = ?1 AND account_id = ?2`,
+          )
+          .bind(input.noteId, input.accountId)
+          .first<Record<string, unknown>>(),
+      this.policy,
+    );
+    if (note === null) throw new AppError("NOT_FOUND", "Research note not found");
+    return note;
+  }
+
+  async deleteNote(accountId: string, noteId: string): Promise<void> {
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare("DELETE FROM research_notes WHERE id = ?1 AND account_id = ?2")
+          .bind(noteId, accountId)
+          .run(),
+      this.policy,
+    );
+    if (result.meta.changes !== 1) throw new AppError("NOT_FOUND", "Research note not found");
+  }
+
+  async projectLibrary(accountId: string, projectId: string): Promise<Record<string, unknown>[]> {
+    await this.project(accountId, projectId);
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `SELECT DISTINCT s.id, s.provider, s.external_id AS externalId, s.title,
+              s.authors_json AS authorsJson, s.published_at AS publishedAt, s.doi,
+              s.official_url AS officialUrl, s.publisher, s.content_scope AS contentScope,
+              s.open_access AS openAccess, s.verification_status AS verificationStatus,
+              s.retraction_status AS retractionStatus, js.relevance_milli AS relevanceMilli,
+              js.included
+             FROM research_jobs j
+             JOIN research_job_sources js ON js.job_id = j.id AND js.account_id = j.account_id
+             JOIN research_sources s ON s.id = js.source_id
+             WHERE j.project_id = ?1 AND j.account_id = ?2
+             ORDER BY js.included DESC, js.relevance_milli DESC, s.title LIMIT 500`,
+          )
+          .bind(projectId, accountId)
+          .all<Record<string, unknown>>(),
+      this.policy,
+    );
+    return result.results;
+  }
+
+  async reportSources(accountId: string, reportId: string): Promise<Record<string, unknown>[]> {
+    await this.report(accountId, reportId);
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `SELECT s.provider, s.external_id AS externalId, s.title, s.authors_json AS authorsJson,
+              s.published_at AS publishedAt, s.doi, s.official_url AS officialUrl, s.publisher,
+              s.abstract, s.content_scope AS accessLevel, s.open_access AS openAccess,
+              s.retraction_status AS retractionStatus
+             FROM research_reports r
+             JOIN research_job_sources js ON js.job_id = r.job_id AND js.account_id = r.account_id
+             JOIN research_sources s ON s.id = js.source_id
+             WHERE r.id = ?1 AND r.account_id = ?2 AND js.included = 1
+               AND s.verification_status = 'verified' AND s.retraction_status <> 'retracted'
+             ORDER BY js.relevance_milli DESC, s.title LIMIT 500`,
+          )
+          .bind(reportId, accountId)
+          .all<Record<string, unknown>>(),
+      this.policy,
+    );
+    return result.results;
+  }
+
+  async listReports(accountId: string, projectId?: string): Promise<Record<string, unknown>[]> {
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `SELECT id, job_id AS jobId, project_id AS projectId, report_type AS reportType,
+              title, current_version AS currentVersion, created_at AS createdAt, updated_at AS updatedAt
+             FROM research_reports WHERE account_id = ?1 AND (?2 IS NULL OR project_id = ?2)
+             ORDER BY updated_at DESC LIMIT 200`,
+          )
+          .bind(accountId, projectId ?? null)
+          .all<Record<string, unknown>>(),
+      this.policy,
+    );
+    return result.results;
+  }
+
+  async report(accountId: string, reportId: string): Promise<Record<string, unknown>> {
+    const row = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `SELECT r.id, r.job_id AS jobId, r.project_id AS projectId, r.report_type AS reportType,
+              r.title, r.current_version AS currentVersion, v.content_markdown AS contentMarkdown,
+              v.content_hash AS contentHash, v.edit_source AS editSource, v.created_at AS versionCreatedAt,
+              j.status AS jobStatus, r.created_at AS createdAt, r.updated_at AS updatedAt
+             FROM research_reports r JOIN research_report_versions v
+               ON v.report_id = r.id AND v.version = r.current_version AND v.account_id = r.account_id
+             JOIN research_jobs j ON j.id = r.job_id AND j.account_id = r.account_id
+             WHERE r.id = ?1 AND r.account_id = ?2`,
+          )
+          .bind(reportId, accountId)
+          .first<Record<string, unknown>>(),
+      this.policy,
+    );
+    if (row === null) throw new AppError("NOT_FOUND", "Research report not found");
+    return row;
+  }
+
+  async reportVersions(accountId: string, reportId: string): Promise<Record<string, unknown>[]> {
+    await this.report(accountId, reportId);
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `SELECT version, content_hash AS contentHash, edit_source AS editSource,
+              created_at AS createdAt FROM research_report_versions
+             WHERE report_id = ?1 AND account_id = ?2 ORDER BY version DESC LIMIT 100`,
+          )
+          .bind(reportId, accountId)
+          .all<Record<string, unknown>>(),
+      this.policy,
+    );
+    return result.results;
+  }
+
+  async appendReportVersion(input: {
+    accountId: string;
+    reportId: string;
+    title: string;
+    contentMarkdown: string;
+    contentHash: string;
+    now: string;
+  }): Promise<Record<string, unknown>> {
+    const current = await this.report(input.accountId, input.reportId);
+    const nextVersion = Number(current.currentVersion) + 1;
+    await runD1Operation(
+      () =>
+        this.database.batch([
+          this.database
+            .prepare(
+              `INSERT INTO research_report_versions (
+                report_id, version, account_id, content_markdown, content_hash, edit_source, created_at
+              ) VALUES (?1, ?2, ?3, ?4, ?5, 'user', ?6)`,
+            )
+            .bind(
+              input.reportId,
+              nextVersion,
+              input.accountId,
+              input.contentMarkdown,
+              input.contentHash,
+              input.now,
+            ),
+          this.database
+            .prepare(
+              `UPDATE research_reports SET title = ?1, current_version = ?2, updated_at = ?3
+               WHERE id = ?4 AND account_id = ?5 AND current_version = ?6`,
+            )
+            .bind(
+              input.title,
+              nextVersion,
+              input.now,
+              input.reportId,
+              input.accountId,
+              current.currentVersion,
+            ),
+        ]),
+      this.policy,
+    );
+    return this.report(input.accountId, input.reportId);
+  }
+
+  async createInlineExport(input: {
+    accountId: string;
+    reportId: string;
+    format: "txt" | "markdown" | "bibtex" | "ris";
+    contentText: string;
+    now: string;
+  }): Promise<Record<string, unknown>> {
+    await this.report(input.accountId, input.reportId);
+    const id = crypto.randomUUID();
+    await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `INSERT INTO research_exports (
+              id, report_id, account_id, format, status, content_text, created_at
+            ) VALUES (?1, ?2, ?3, ?4, 'ready_inline', ?5, ?6)`,
+          )
+          .bind(id, input.reportId, input.accountId, input.format, input.contentText, input.now)
+          .run(),
+      this.policy,
+    );
+    return {
+      id,
+      reportId: input.reportId,
+      format: input.format,
+      status: "ready_inline",
+      contentText: input.contentText,
+      createdAt: input.now,
+    };
+  }
+
+  async recordCitationAudit(input: {
+    accountId: string;
+    reportId: string;
+    status: "passed" | "failed" | "blocked";
+    checkedSources: number;
+    issues: string[];
+    now: string;
+  }): Promise<string> {
+    await this.report(input.accountId, input.reportId);
+    const id = crypto.randomUUID();
+    await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `INSERT INTO research_citation_audits (
+              id, report_id, account_id, status, checked_sources, issues_json, created_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+          )
+          .bind(
+            id,
+            input.reportId,
+            input.accountId,
+            input.status,
+            input.checkedSources,
+            JSON.stringify(input.issues),
+            input.now,
+          )
+          .run(),
+      this.policy,
+    );
+    return id;
   }
 
   async listSources(): Promise<Record<string, unknown>[]> {

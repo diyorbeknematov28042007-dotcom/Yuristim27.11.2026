@@ -73,6 +73,10 @@ describe("D1 foundation migrations", () => {
         "research_sources",
         "research_reports",
         "research_report_versions",
+        "research_project_folders",
+        "research_project_tags",
+        "research_source_checks",
+        "research_citation_audits",
       ]),
     );
   });
@@ -96,6 +100,7 @@ describe("D1 foundation migrations", () => {
       "0012_seed_lawyer_directory.sql",
       "0013_research_engine.sql",
       "0014_seed_research_foundation.sql",
+      "0015_research_workspace_hardening.sql",
     ]);
   });
 
@@ -232,6 +237,29 @@ describe("D1 foundation migrations", () => {
       env.DB.prepare(
         `INSERT INTO research_project_memory (project_id, account_id, content, consent_version, updated_at)
          VALUES ('research-project-a', 'research-owner-b', 'cross-account', 'v1', ?1)`,
+      )
+        .bind(new Date().toISOString())
+        .run(),
+    ).rejects.toThrow(/ownership mismatch/);
+
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO research_notes (id, project_id, account_id, title, content, created_at, updated_at)
+         VALUES ('cross-owner-note', 'research-project-a', 'research-owner-b', 'Bad', '', ?1, ?1)`,
+      )
+        .bind(new Date().toISOString())
+        .run(),
+    ).rejects.toThrow(/ownership mismatch/);
+
+    await env.DB.prepare(
+      "INSERT INTO research_folders (id, account_id, name, created_at) VALUES ('folder-b', 'research-owner-b', 'B', ?1)",
+    )
+      .bind(new Date().toISOString())
+      .run();
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO research_project_folders (project_id, folder_id, account_id, assigned_at)
+         VALUES ('research-project-a', 'folder-b', 'research-owner-a', ?1)`,
       )
         .bind(new Date().toISOString())
         .run(),

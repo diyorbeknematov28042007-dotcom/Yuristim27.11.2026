@@ -291,7 +291,10 @@ aiRoutes.get("/tools", (context) =>
           { key: "document_analysis", status: "blocked_storage" },
           { key: "document_comparison", status: "blocked_storage" },
           { key: "legal_source_lookup", status: "available_verified_fts5" },
-          { key: "deep_research", status: "stage_10_pending" },
+          {
+            key: "deep_research",
+            status: "workspace_available_execution_blocked_openai_pricing_and_queue",
+          },
         ],
         backgroundExecution: "blocked_queue_not_authorized",
       },

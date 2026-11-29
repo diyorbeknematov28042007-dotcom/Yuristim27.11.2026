@@ -1,6 +1,6 @@
 import { successResponse } from "@yuristim/contracts";
 import { AppError } from "@yuristim/errors";
-import { requireAnyRole } from "@yuristim/security";
+import { requireAnyRole, sha256Hex } from "@yuristim/security";
 import { parseJsonBody, validateInput } from "@yuristim/validation";
 import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
@@ -35,9 +35,37 @@ adminResearchRoutes.use("*", adminRoleMiddleware);
 adminResearchRoutes.use("*", adminTotpMiddleware);
 adminResearchRoutes.use("*", researchAdmin);
 
-adminResearchRoutes.get("/status", async (context) =>
-  context.json(successResponse(await researchCapabilities(context), context.get("requestId"))),
-);
+adminResearchRoutes.get("/status", async (context) => {
+  const [capabilities, jobs, reports, sourceChecks, storage] = await Promise.all([
+    researchCapabilities(context),
+    context.env.DB.prepare(
+      "SELECT status, count(*) AS count FROM research_jobs GROUP BY status ORDER BY status",
+    ).all(),
+    context.env.DB.prepare(
+      "SELECT report_type AS reportType, count(*) AS count FROM research_reports GROUP BY report_type ORDER BY report_type",
+    ).all(),
+    context.env.DB.prepare(
+      "SELECT status, count(*) AS count FROM research_source_checks GROUP BY status ORDER BY status",
+    ).all(),
+    context.env.DB.prepare(
+      "SELECT storage_state AS storageState, count(*) AS count FROM research_projects GROUP BY storage_state ORDER BY storage_state",
+    ).all(),
+  ]);
+  return context.json(
+    successResponse(
+      {
+        ...capabilities,
+        operations: {
+          jobs: jobs.results,
+          reports: reports.results,
+          sourceChecks: sourceChecks.results,
+          storage: storage.results,
+        },
+      },
+      context.get("requestId"),
+    ),
+  );
+});
 
 adminResearchRoutes.get("/sources", async (context) => {
   const result = await context.env.DB.prepare(
@@ -111,13 +139,14 @@ adminResearchRoutes.post("/emergency-stop", ownerOnly, async (context) => {
   const principal = context.get("principal");
   if (principal === undefined) throw new AppError("UNAUTHORIZED", "Authentication required");
   const now = new Date().toISOString();
+  const reasonHash = await sha256Hex(input.reason);
   await context.env.DB.batch([
     context.env.DB.prepare(
       "UPDATE research_model_registry SET status = 'emergency_disabled', updated_by_account_id = ?1, updated_at = ?2 WHERE id = 'research-openai-primary'",
     ).bind(principal.accountId, now),
     context.env.DB.prepare(
       "UPDATE feature_flags SET enabled = 0, description = ?1, updated_at = ?2 WHERE key = 'research_execution'",
-    ).bind(`Emergency stop: ${input.reason}`, now),
+    ).bind("Research execution disabled by Owner emergency stop", now),
     context.env.DB.prepare(
       `INSERT INTO audit_events (id, actor_type, actor_id, action, entity_type, entity_id, request_id, metadata_json, created_at)
        VALUES (?1, 'admin', ?2, 'research.emergency_stop', 'research_engine', 'global', ?3, ?4, ?5)`,
@@ -125,7 +154,7 @@ adminResearchRoutes.post("/emergency-stop", ownerOnly, async (context) => {
       crypto.randomUUID(),
       principal.accountId,
       context.get("requestId"),
-      JSON.stringify({ reason: input.reason }),
+      JSON.stringify({ reasonHash }),
       now,
     ),
   ]);
