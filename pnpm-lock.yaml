@@ -95,6 +95,9 @@ importers:
       '@yuristim/errors':
         specifier: workspace:*
         version: link:../../packages/errors
+      '@yuristim/interactive':
+        specifier: workspace:*
+        version: link:../../packages/interactive
       '@yuristim/knowledge':
         specifier: workspace:*
         version: link:../../packages/knowledge
@@ -165,6 +168,9 @@ importers:
       '@yuristim/errors':
         specifier: workspace:*
         version: link:../errors
+      '@yuristim/interactive':
+        specifier: workspace:*
+        version: link:../interactive
       '@yuristim/knowledge':
         specifier: workspace:*
         version: link:../knowledge
@@ -175,6 +181,8 @@ importers:
   packages/design-tokens: {}
 
   packages/errors: {}
+
+  packages/interactive: {}
 
   packages/knowledge:
     dependencies:

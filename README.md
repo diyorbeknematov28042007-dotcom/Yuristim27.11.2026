@@ -919,3 +919,71 @@ Stage 11 Interaktiv huquqiy xizmatlar can reuse Authentication, Financial Core, 
 
 ### Stage 10 — Owner acceptance
 Owner approved partial Research Engine backend foundation. PR #8 merged into main: `05dd56f8c40bb01210ee83ef50ca217c1d66692a`. Resolve remaining blockers by Stage 15: OpenAI credentials and approved pricing, durable Queue/Workflow execution, private R2 storage and PDF/DOCX exports, Semantic Scholar rate-limit/backoff, approved Unpaywall contact email, authenticated real-user E2E, real AI report generation and rewriting, and remaining research lifecycle requirements. Earlier blockers remain open. Stage 11 Interactive Legal Services may begin. No production or paid-resource authorization.
+
+## 22. Development Stage 11 — Interaktiv huquqiy xizmatlar
+
+Status on 29.11.2026: **Partial — all eight deterministic service contracts, versioned legal rules/parameters, calculation history, reminder boundary, administration controls, migrations and automated tests are implemented. Only formulas confirmed from the cited official sources are active; unverified state-duty/fine tables and other incomplete legal branches fail closed. Stage 12 has not started.**
+
+### 22.1 Deterministic engine and safety boundaries
+
+- `@yuristim/interactive` contains framework-neutral, AI-free TypeScript calculators. Every result states its formula, applied parameters, legal basis, effective date, limitations, `creditCost: 0` and `aiUsed: false`.
+- All eight services are available to authenticated Free and Pro accounts without a subscription or Financial Core reservation. D1 independently constrains every stored calculation to zero credit and no AI usage.
+- UZS inputs are non-negative integer strings and are calculated with `BigInt` where the legal result is an integer amount. Rate inputs are bounded, schedules have hard limits and unsupported/invalid values are rejected. Mortgage amortization permits at most 600 months and only values inside JavaScript's exact integer range before its bounded rate calculation.
+- Each mutable legal coefficient is read from the selected approved rule version. A rule from another service cannot be selected. Historical effective-date selection uses approved/superseded versions with timezone-safe SQLite date comparison; rollback makes the selected approved version authoritative again.
+- An unapproved or absent rule produces a persisted `blocked` result, not a guessed rate. Complex factual/legal branches return `requires_professional_review` or `blocked` and retain intermediate values where safe.
+- Requests require an authenticated active account, CSRF protection where applicable and a unique account-scoped `Idempotency-Key`. Replays return the existing result; reuse with different input is rejected. Persistent anti-abuse is 60 calculations/account/minute.
+- Calculation history and reminders are account-isolated. Reminder records use `Asia/Tashkent`; delivery remains `blocked_notification` until the existing Notification boundary has an authorized implementation.
+- The service/parameter catalog returns Uzbek, Russian or English titles through a validated `locale` selector. Calculation values and formulas are stable machine-readable contracts; final client-side explanatory localization belongs to Stage 12 UI work.
+
+### 22.2 Implemented service state
+
+| Service | Implemented verified scope | Explicitly blocked/review-required scope |
+| --- | --- | --- |
+| Aliment | 1 child `1/4`, 2 children `1/3`, 3+ children `1/2`; per-child MHEKM minimum; fixed-amount indexation; supplied fixed amount, debt aggregation and schedule | Court discretion and factual debt adjustments require review; the calculator never invents a fixed amount |
+| Davlat boji | Versioned fixed-UZS, BHM and percentage formula engine with minimum/maximum and repeat controls | Rate registry, exemptions, deferment, instalments and refunds remain blocked until the complete current official annex is verified |
+| Mehnat | Ordinary pay; first two overtime hours and later hours; night and holiday/rest-day multipliers; payroll-supplied leave/unused-leave and termination totals | Delayed-payment compensation and source-dependent average-pay/severance derivation remain blocked/review-required |
+| Huquqiy muddatlar | Day, business-day, month and year arithmetic; next-day start; month-end correction; non-working end-day rollover; suspension days; `Asia/Tashkent` | Result remains review-required while the applicable approved holiday calendar and case-specific restoration/suspension rules are incomplete |
+| Meros | Verified spouse common-property separation, debts/expenses, equal legal share and mandatory-share minimum | Heir queues, will effects, unworthy/refusing heirs, representation and transmission require case-specific verified rules |
+| Jarimalar | Same safe versioned BHM/fixed/min-max/repeat formula engine | No offence-rate table is seeded; real fine lookup/payment is outside scope and all rate calculations remain blocked |
+| Sudlovlilik | Verified civil subject-matter foundation; connected civil/economic claims; prohibition on combining civil/administrative claims | Territorial, alternative, exclusive, contractual and exact-court selection remain blocked/review-required until complete rules/catalog are verified |
+| Ipoteka | Down payment, principal, annuity/differential schedule, total interest/payment, comparison-ready output and monthly prepayment | Uses only user-supplied contract terms; no bank application, offer, insurance, fee, penalty or variable-rate decision |
+
+### 22.3 Verified legal basis and central parameters
+
+The initial registry contains only the following reviewed foundations:
+
+- Family Code, articles 99 and 144: child-count shares, minimum per child and MHEKM-proportional indexation — <https://lex.uz/docs/-104720>.
+- Labour Code, articles 262–264: overtime, holiday/rest-day and night-work minimum multipliers — <https://lex.uz/docs/-6257288>.
+- Civil Procedure Code, articles 151–152 and 26–27: general deadline arithmetic and the verified connected-claim jurisdiction branches — <https://lex.uz/docs/-3517337>.
+- Civil Code, articles 1142–1143, and the notarial instruction's paragraph 148: mandatory inheritance share and verified spouse-property boundary — <https://lex.uz/docs/-180552> and <https://lex.uz/docs/-4138215>.
+- Presidential Decree PF-115 of 23.06.2026: effective from 01.09.2026, BHM `440000` UZS and MHEKM `1360000` UZS — <https://lex.uz/docs/-8283656>.
+
+The mortgage schedule is deterministic financial mathematics based only on user-entered bank terms and is not presented as a legal rate. No law article is attached to it. The State Duty Law is registered as a source boundary, but incomplete annex extraction is not used as a calculation rule. No fine table, court directory entry, holiday date, real fine, bank offer or synthetic legal result is seeded.
+
+### 22.4 Versioned D1 model, API and administration
+
+Migrations `0016_interactive_services.sql` and `0017_seed_interactive_foundation.sql` add strict/indexed tables for rule sets/versions, central parameters/versions, holidays, courts, calculations, reminders and append-only administration actions. Database triggers require current rule/parameter pointers to reference approved versions and prevent administration audit update/delete.
+
+Authenticated user routes:
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/interactive/services` | Eight services, localized titles, availability and zero-credit policy |
+| GET | `/api/v1/interactive/parameters` | Approved BHM/MHEKM snapshot for `asOf` and `locale` |
+| POST | `/api/v1/interactive/calculate/:service` | Idempotent deterministic calculation or explicit blocked result |
+| GET | `/api/v1/interactive/history` | Account-isolated calculation history |
+| GET/POST/DELETE | `/api/v1/interactive/reminders` | Account-isolated reminder records; delivery capability remains blocked |
+
+Administration under `/api/v1/admin/interactive` requires admin RBAC plus recent TOTP. Admin can inspect rules/parameters, create drafts and use Owner/Super Admin approval, rollback and per-service emergency stop/resume. Legal-basis URLs are restricted to approved official domains; reasons are stored as hashes in append-only audit actions. The OpenAPI application version is `0.11.0`.
+
+### 22.5 Current blockers and Stage 12 boundary
+
+1. The complete official State Duty annex/rate taxonomy has not been verified into atomic rule versions. State-duty calculations therefore remain fail-closed.
+2. No complete current official offence/fine registry is imported. Fine calculations remain fail-closed; state-database lookup and payment are intentionally out of scope.
+3. The nationwide court catalog and the territorial/alternative/exclusive/contractual rule graph are absent, so the service never invents an exact court.
+4. An approved Uzbekistan holiday/non-working-day calendar and all domain-specific deadline rules are incomplete. Generic deadline results remain marked for professional review.
+5. Inheritance queues, representation, transmission and will-specific distribution; labour delayed-payment compensation and authoritative payroll derivation; state-duty exemptions/refunds/deferment still require verified atomic rule sets.
+6. Notification delivery is not configured; reminders are safely stored as blocked. Earlier OpenAI, Queue/Workflow, R2, Vectorize and authenticated staging E2E blockers remain unchanged and do not affect deterministic calculations.
+7. Full user-facing UZ/RU/EN explanatory copy and the calculator interfaces belong to Stage 12; this stage exposes localized catalogs and language-neutral calculation contracts only.
+
+Stage 12 Frontend Development may consume these APIs after Owner review and merge. This Draft PR must remain unmerged until Owner approval, and Stage 12 must not begin before that approval.

@@ -31,6 +31,7 @@ const falseFlagSnapshot = (): FeatureFlagSnapshot => ({
   legal_semantic_search: false,
   lawyer_directory: false,
   lawyer_recommendations: false,
+  interactive_services: false,
 });
 
 export class D1FeatureFlagRepository implements FeatureFlagRepository {
@@ -107,3 +108,4 @@ export * from "./financial";
 export * from "./legal";
 export * from "./lawyer";
 export * from "./research";
+export * from "./interactive";

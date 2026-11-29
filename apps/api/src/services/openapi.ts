@@ -38,9 +38,9 @@ export const openApiDocument = {
   openapi: "3.1.0",
   info: {
     title: "Yuristim Backend API",
-    version: "0.10.1",
+    version: "0.11.0",
     description:
-      "Development Stage 10 account-isolated research workspace, fail-closed Deep Research execution, legal knowledge, AI, financial, authentication and account contract.",
+      "Development Stage 11 deterministic zero-credit interactive legal services, versioned rules, research, legal knowledge, AI, financial and authentication contract.",
   },
   servers: [
     {
@@ -816,6 +816,88 @@ export const openApiDocument = {
         security: [{ bearerSession: [] }],
         responses: {
           "200": response("Research provider, model, cost and storage status", { type: "object" }),
+          "403": errorResponse("RBAC and recent TOTP required"),
+        },
+      },
+    },
+    "/api/v1/interactive/services": {
+      get: {
+        operationId: "listInteractiveServices",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: {
+          "200": response("Eight deterministic services and verified-rule availability", {
+            type: "object",
+          }),
+          "401": errorResponse("Authentication required"),
+        },
+      },
+    },
+    "/api/v1/interactive/parameters": {
+      get: {
+        operationId: "listInteractiveParameters",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: {
+          "200": response("Approved BHM, MHEKM and versioned parameters", { type: "object" }),
+        },
+      },
+    },
+    "/api/v1/interactive/calculate/{service}": {
+      post: {
+        operationId: "calculateInteractiveService",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        parameters: [
+          { in: "path", name: "service", required: true, schema: { type: "string" } },
+          { in: "header", name: "Idempotency-Key", required: true, schema: { type: "string" } },
+        ],
+        responses: {
+          "201": response("Zero-credit deterministic result or explicit fail-closed blocker", {
+            type: "object",
+          }),
+          "400": errorResponse("Invalid or unsafe calculation input"),
+          "401": errorResponse("Authentication required"),
+          "429": errorResponse("Anti-abuse limit exceeded"),
+        },
+      },
+    },
+    "/api/v1/interactive/history": {
+      get: {
+        operationId: "listInteractiveHistory",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Account-isolated calculation history", { type: "object" }) },
+      },
+    },
+    "/api/v1/interactive/reminders": {
+      get: {
+        operationId: "listInteractiveReminders",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: { "200": response("Account-isolated reminders", { type: "object" }) },
+      },
+      post: {
+        operationId: "createInteractiveReminder",
+        security: [{ sessionCookie: [] }, { bearerSession: [] }],
+        responses: {
+          "201": response("Reminder recorded with explicit notification-delivery state", {
+            type: "object",
+          }),
+        },
+      },
+    },
+    "/api/v1/admin/interactive/rules": {
+      get: {
+        operationId: "listAdminInteractiveRules",
+        security: [{ bearerSession: [] }],
+        responses: {
+          "200": response("Versioned interactive rules", { type: "object" }),
+          "403": errorResponse("RBAC and recent TOTP required"),
+        },
+      },
+    },
+    "/api/v1/admin/interactive/parameters": {
+      get: {
+        operationId: "listAdminInteractiveParameters",
+        security: [{ bearerSession: [] }],
+        responses: {
+          "200": response("Versioned legal parameters", { type: "object" }),
           "403": errorResponse("RBAC and recent TOTP required"),
         },
       },

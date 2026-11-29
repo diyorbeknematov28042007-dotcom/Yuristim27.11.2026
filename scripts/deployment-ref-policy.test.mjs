@@ -43,7 +43,7 @@ test("deployment authorization verifies exact commit existence and branch ancest
     validSha,
   );
   assert.equal(calls.length, 2);
-  assert.match(calls[1], /compare\/a{40}\.\.\.development%2Fstage-10-research-engine$/);
+  assert.match(calls[1], /compare\/a{40}\.\.\.development%2Fstage-11-interactive-services$/);
 });
 
 test("deployment workflow never interpolates dispatch input into shell or checkout", async () => {
@@ -54,5 +54,5 @@ test("deployment workflow never interpolates dispatch input into shell or checko
   assert.doesNotMatch(workflow, /run:[^\n]*\$\{\{\s*inputs\.commit_sha/);
   assert.doesNotMatch(workflow, /ref:\s*\$\{\{\s*inputs\.commit_sha/);
   assert.match(workflow, /DEPLOY_COMMIT_SHA:\s*\$\{\{\s*inputs\.commit_sha\s*\}\}/);
-  assert.match(workflow, /ref:\s*development\/stage-10-research-engine/);
+  assert.match(workflow, /ref:\s*development\/stage-11-interactive-services/);
 });

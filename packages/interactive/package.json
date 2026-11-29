@@ -1,0 +1,7 @@
+{
+  "name": "@yuristim/interactive",
+  "version": "0.11.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts"
+}

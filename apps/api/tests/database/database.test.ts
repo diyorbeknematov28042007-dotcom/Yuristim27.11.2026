@@ -77,6 +77,13 @@ describe("D1 foundation migrations", () => {
         "research_project_tags",
         "research_source_checks",
         "research_citation_audits",
+        "interactive_rule_sets",
+        "interactive_rule_versions",
+        "interactive_parameters",
+        "interactive_parameter_versions",
+        "interactive_calculations",
+        "interactive_reminders",
+        "interactive_admin_actions",
       ]),
     );
   });
@@ -101,7 +108,44 @@ describe("D1 foundation migrations", () => {
       "0013_research_engine.sql",
       "0014_seed_research_foundation.sql",
       "0015_research_workspace_hardening.sql",
+      "0016_interactive_services.sql",
+      "0017_seed_interactive_foundation.sql",
     ]);
+  });
+
+  it("enforces zero-credit interactive history and append-only administration", async () => {
+    const parameters = await env.DB.prepare(
+      "SELECT parameter_code, value_text FROM interactive_parameter_versions WHERE status = 'approved' ORDER BY parameter_code",
+    ).all<{ parameter_code: string; value_text: string }>();
+    expect(parameters.results).toEqual([
+      { parameter_code: "BHM", value_text: "440000" },
+      { parameter_code: "MHEKM", value_text: "1360000" },
+    ]);
+    await env.DB.prepare("INSERT INTO accounts (id, telegram_user_id) VALUES (?1, ?2)")
+      .bind("interactive-admin-account", 830000401)
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO interactive_admin_actions (
+        id, actor_account_id, action, target_type, target_id, reason_hash, created_at
+      ) VALUES ('interactive-action', 'interactive-admin-account', 'emergency_stop',
+        'service', 'fine', ?1, ?2)`,
+    )
+      .bind("a".repeat(64), new Date().toISOString())
+      .run();
+    await expect(
+      env.DB.prepare("DELETE FROM interactive_admin_actions WHERE id = 'interactive-action'").run(),
+    ).rejects.toThrow(/append-only/);
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO interactive_calculations (
+          id, account_id, service_code, operation, status, input_json, result_json,
+          input_hash, idempotency_key, credit_cost, ai_used, effective_at, created_at
+        ) VALUES ('invalid-cost', 'interactive-admin-account', 'mortgage', 'test', 'calculated',
+          '{}', '{}', ?1, 'interactive-invalid-cost', 1, 0, ?2, ?2)`,
+      )
+        .bind("b".repeat(64), new Date().toISOString())
+        .run(),
+    ).rejects.toThrow();
   });
 
   it("enforces unique Telegram identity and replay keys", async () => {

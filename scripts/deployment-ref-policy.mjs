@@ -1,4 +1,4 @@
-export const APPROVED_DEPLOYMENT_BRANCH = "development/stage-10-research-engine";
+export const APPROVED_DEPLOYMENT_BRANCH = "development/stage-11-interactive-services";
 
 const fullCommitShaPattern = /^[0-9a-f]{40}$/;
 const repositoryPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
