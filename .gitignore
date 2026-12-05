@@ -10,4 +10,5 @@ dist/
 coverage/
 *.tsbuildinfo
 *.log
+worker-configuration.d.ts
 .DS_Store
