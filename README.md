@@ -1020,3 +1020,55 @@ Stage 12 Frontend Development may consume these APIs after Owner review and merg
 
 ### Stage 11 — Owner acceptance
 Owner approved partial Interactive Legal Services backend. PR #9 merged into main: `151675f601a39355322baa6edeb39acb0a87ccbe`. Resolve by Stage 15: official state duty and fine registries, verified holiday calendar, court directory, remaining inheritance/labor/deadline/jurisdiction rules, notification adapter, and final legal verification of all formulas and effective-dated parameters. Unsupported calculations remain fail-closed. Earlier blockers remain open. Stage 12 Web and Telegram Mini App frontend development may begin using the approved Stage 06 design system and existing APIs. No production or paid-resource authorization.
+
+## 23. Development Stage 12 — Frontend Development
+
+Status on 29.11.2026: **Partial — the shared Web/Telegram Mini App frontend, real API integration boundary, responsive product shell, primary service interfaces, frontend tests and isolated staging deployment configuration are implemented. Real Telegram login, AI/research execution, private uploads/exports, payments and some legal calculators remain visibly blocked by their existing backend prerequisites. Stage 13 has not started.**
+
+### 23.1 Frontend architecture
+
+- `@yuristim/frontend` is a React 19, TypeScript, Vite and Tailwind CSS application that reuses `@yuristim/design-tokens` and `@yuristim/ui`. Web and Telegram Mini App share routes, query/cache state, typed API envelopes, error handling and business-capability rendering.
+- Platform-specific code is isolated in the Telegram adapter. It calls `WebApp.ready()`/`expand()`, uses verified `initData` only through `/api/v1/auth/telegram/mini-app`, and passes Telegram theme state into the shared theme provider. Website login uses the existing OIDC start/callback APIs. No password, email, SMS, Google or special-code authentication was added.
+- The production frontend calls same-origin `/api/v1`. The new `yuristim-frontend-v3-staging` Worker serves static assets and proxies `/api/*` to the existing `yuristim-api-v3-staging` through a Service Binding. Browser secrets and provider keys are absent; cookies remain Secure/HttpOnly where the backend sets them, and mutating requests use the existing CSRF cookie/header contract.
+- TanStack Query supplies server-state caching and invalidation. React Router supplies SPA routes. The Static Assets configuration uses SPA fallback and Worker-first handling only for `/api/*`.
+- A clearly labelled `DEVELOPMENT PREVIEW` fixture exists only behind Vite's development guard and `?preview=synthetic`. It is used for visual QA and never presents its empty/synthetic state as real backend data.
+
+### 23.2 Implemented product surfaces
+
+| Surface | Implemented state |
+| --- | --- |
+| Authentication/onboarding | Telegram Web OIDC start/callback, Mini App initData exchange, safe unauthenticated/error states, one-question onboarding and secure logout |
+| Global shell | Original logo, desktop 280/72 sidebar, mobile 85% drawer, Yuristim AI default route, no global bottom navigation, Lite/Pro segmented control and profile entry |
+| Yuristim AI | New chat, model/capability check, maximum budget, Temporary Chat/Memory controls, SSE delta handling, stop, history/search surface, blocked upload/voice states and no automatic model fallback |
+| Yurist topish | Verified-directory search/filter shell, specialization catalog, empty real-catalog state, professional registration/cabinet entry points, favorites/contact/review presentation boundaries |
+| Yuridik izlanish | Source Finder/Deep Research/Academic Research cards, capability/Pro/execution gate, projects/library/notes/reports tabs and explicit read-only/blocked execution state |
+| Interaktiv services | Eight individual service cards; dynamic server-submit forms for currently verified aliment, labour, deadline, inheritance, jurisdiction and mortgage inputs; state-duty/fine UIs fail closed; results reserve formula/parameter/legal-basis/limitation areas |
+| Profile/finance | Profile, balance/ledger/subscription queries, UZ/RU/EN selector foundation, Light/Dark/System, notifications, sessions, privacy/export/delete boundaries, help/about and disabled real-payment `Ishlanmoqda` state |
+
+The frontend does not reproduce legal calculation formulas. It sends validated form values to `/api/v1/interactive/calculate/:service` with an idempotency key and renders the backend result. It does not create fake users, credits, lawyers, AI answers, research sources or legal results in production.
+
+### 23.3 Responsive, localization and accessibility state
+
+- Mobile-first layout includes safe-area values, sticky headers, virtual-keyboard-safe composer placement, desktop/mobile sidebar variants, 44 px shared touch targets, responsive grids and reduced-motion rules.
+- Stage 06 UZ/RU/EN common dictionaries and typed application navigation copy are connected to the account locale. The architecture and locale selector are complete, but full translation of every Stage 12 feature-specific explanatory paragraph remains an integration item; Uzbek is the complete primary copy in this stage.
+- Light/Dark/System uses the approved №079 palette and no-flash bootstrap. The original logo geometry is unchanged; the shared sidebar now constrains its visual size without editing the asset.
+- Keyboard labels, semantic headings, live regions, skip link, focus-visible states and representative axe-core checks support the WCAG 2.2 AA target. This is not a final WCAG conformance claim; cross-browser, screen-reader, 200% zoom and 400% reflow certification remains Stage 15 work.
+
+### 23.4 Capability truth and remaining backend blockers
+
+The frontend reads public service/capability status and authenticated capability endpoints before enabling operations. Missing backend prerequisites are shown as unavailable, restricted or `Ishlanmoqda` rather than simulated success.
+
+1. Real Telegram OIDC/bot credentials are still absent, so real Web/Mini App login and authenticated staging E2E remain blocked. The frontend authentication flow itself is wired to the real Stage 04 endpoints.
+2. Gemini connectivity, OpenAI credentials and approved provider pricing remain absent; Lite/Pro generation stays disabled. The UI does not silently switch models.
+3. Queue/Workflow, R2 and Vectorize are not authorized. Research execution, durable jobs, private document upload, OCR, PDF/DOCX export and voice providers remain blocked.
+4. Real payments and credit/Pro purchases remain disabled and are labelled `Ishlanmoqda`.
+5. State-duty/fine registries, court catalog, holiday calendar and remaining Stage 11 legal branches remain fail-closed according to backend status.
+6. Complete RU/EN feature copy and the final real-device accessibility/browser matrix remain open.
+
+### 23.5 Build, tests and deployment policy
+
+New commands: `pnpm frontend:dev`, `frontend:build`, `frontend:preview`, `frontend:types`, `frontend:deploy:staging` and `test:frontend`. Root `build` and `test` include the product frontend. Frontend tests cover API-envelope/error/idempotency behavior, all eight zero-credit deterministic service surfaces, fail-closed state-duty UI, no password/global-bottom-nav policy, same-origin Service Binding policy and representative axe-core rules.
+
+The manual `deploy-frontend-staging.yml` workflow accepts only a full SHA proven to belong to `development/stage-12-frontend`, uses the existing GitHub `staging` environment and deploys only `yuristim-frontend-v3-staging`. It does not apply D1 migrations or redeploy the API Worker. Production deployment is absent. Final commit/PR, staging deployment URL and exact final test counts are recorded after the deploy candidate is committed and verified.
+
+Stage 13 Telegram Bot Development must not begin, and this branch must not merge, until Owner review approves the Stage 12 Draft PR.
