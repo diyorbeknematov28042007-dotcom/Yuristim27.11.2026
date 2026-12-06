@@ -29,6 +29,49 @@ const api = async <T>(path: string, token: string, body: unknown): Promise<T> =>
   }
   return r.json<T>();
 };
+type RecoveryDefinition = { type: "table" | "trigger" | "view"; name: string; sql: string };
+const recoveryDefinitions = async (token: string): Promise<RecoveryDefinition[]> => {
+  const reply = await api<{ result: Array<{ results: RecoveryDefinition[] }> }>(
+    `/d1/database/${database}/query`,
+    token,
+    {
+      sql: "SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL AND (type IN ('trigger','view') OR (type='table' AND name='legal_provisions_fts')) ORDER BY type,name",
+    },
+  );
+  return reply.result.flatMap((r) => r.results);
+};
+const recoveryTrailer = (rows: RecoveryDefinition[]): string => {
+  const statement = (row: RecoveryDefinition): string => {
+    const prefix =
+      row.type === "table"
+        ? "CREATE VIRTUAL TABLE"
+        : row.type === "view"
+          ? "CREATE VIEW"
+          : "CREATE TRIGGER";
+    const sql = row.sql.trim();
+    if (!sql.toUpperCase().startsWith(prefix + " ")) throw new Error("backup_schema_unsupported");
+    const remainder = sql.slice(prefix.length).trimStart();
+    return `${prefix} ${remainder.toUpperCase().startsWith("IF NOT EXISTS ") ? "" : "IF NOT EXISTS "}${remainder.replace(/;+$/u, "")};`;
+  };
+  const table = rows.find((r) => r.type === "table" && r.name === "legal_provisions_fts");
+  const fts = table
+    ? `${statement(table)}
+DELETE FROM legal_provisions_fts;
+INSERT INTO legal_provisions_fts(provision_id,version_id,document_title,document_number,heading,body)
+SELECT p.id,p.version_id,d.title,COALESCE(d.document_number,''),COALESCE(p.heading,''),p.body
+FROM legal_provisions p JOIN legal_document_versions v ON v.id=p.version_id JOIN legal_documents d ON d.id=v.document_id;
+`
+    : "";
+  return (
+    "\n-- Recovery: restore omitted FTS, views and security/ledger triggers.\n" +
+    fts +
+    rows
+      .filter((r) => r.type !== "table")
+      .map(statement)
+      .join("\n") +
+    "\nPRAGMA foreign_keys=ON;\n"
+  );
+};
 export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise<void> => {
   if (env.APP_ENV !== "staging") return;
   if (!env.BACKUPS || !env.D1_BACKUP_TOKEN || !env.AUTH_ENCRYPTION_KEY) {
@@ -38,9 +81,19 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
     return;
   }
   const previous = await env.DB.prepare(
-    "SELECT checked_at,status FROM operational_checks WHERE name='daily_backup'",
-  ).first<{ checked_at: string; status: string }>();
-  if (previous?.status === "passed" && Date.parse(previous.checked_at) > Date.now() - 23 * 3600000)
+    "SELECT checked_at,status,details_json FROM operational_checks WHERE name='daily_backup'",
+  ).first<{ checked_at: string; status: string; details_json: string }>();
+  const priorDetails: unknown = JSON.parse(previous?.details_json ?? "{}");
+  const currentFormat =
+    typeof priorDetails === "object" &&
+    priorDetails !== null &&
+    "format" in priorDetails &&
+    priorDetails.format === "d1-recovery-sql-v2";
+  if (
+    previous?.status === "passed" &&
+    currentFormat &&
+    Date.parse(previous.checked_at) > Date.now() - 23 * 3600000
+  )
     return;
   let stage = "inventory";
   try {
@@ -54,6 +107,9 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
     const tables = q.result.flatMap((x) => x.results).map((x) => x.name);
     if (!tables.includes("financial_ledger_entries") || !tables.includes("d1_migrations"))
       throw new Error("backup_table_inventory_incomplete");
+    stage = "schema_snapshot";
+    const schema = await recoveryDefinitions(env.D1_BACKUP_TOKEN);
+    const schemaHash = await sha256Hex(JSON.stringify(schema));
     stage = "export_start";
     let response = await api<ExportReply>(`/d1/database/${database}/export`, env.D1_BACKUP_TOKEN, {
       output_format: "polling",
@@ -96,13 +152,25 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
       }
       parts.push(p.value);
     }
-    const bytes = new Uint8Array(size);
+    const exportedBytes = new Uint8Array(size);
     let offset = 0;
     for (const p of parts) {
-      bytes.set(p, offset);
+      exportedBytes.set(p, offset);
       offset += p.length;
     }
     if (size === 0) throw new Error("backup_export_empty");
+    stage = "schema_verify";
+    if (
+      (await sha256Hex(JSON.stringify(await recoveryDefinitions(env.D1_BACKUP_TOKEN)))) !==
+      schemaHash
+    )
+      throw new Error("backup_schema_changed");
+    const trailer = new TextEncoder().encode(recoveryTrailer(schema));
+    const bytes = new Uint8Array(exportedBytes.length + trailer.length);
+    bytes.set(exportedBytes);
+    bytes.set(trailer, exportedBytes.length);
+    size = bytes.length;
+    if (size > 32 * 1024 * 1024) throw new Error("backup_export_size_limit");
     stage = "encrypt";
     const id = crypto.randomUUID();
     const stamp = new Date().toISOString();
@@ -124,8 +192,10 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
       bytes: size,
       chunks: Math.ceil(size / chunkBytes),
       sha256: await sha256Hex(bytes),
-      format: "d1-filtered-sql-v1",
-      rebuildFts: true,
+      format: "d1-recovery-sql-v2",
+      rebuildFts: false,
+      recoverySchemaSha256: schemaHash,
+      triggerCount: schema.filter((r) => r.type === "trigger").length,
     };
     stage = "manifest";
     await env.BACKUPS.put(`${prefix}/manifest.json`, JSON.stringify(manifest), {
@@ -135,6 +205,8 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
       prefix,
       bytes: size,
       sha256: manifest.sha256,
+      triggerCount: manifest.triggerCount,
+      format: manifest.format,
     });
   } catch (error) {
     const reason =
