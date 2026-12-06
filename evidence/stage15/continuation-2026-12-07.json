@@ -50,7 +50,7 @@
     "dependencies": "no known vulnerabilities"
   },
   "notVerified": [
-    "OIDC Web/Admin login",
+    "Admin OIDC and all-role E2E",
     "Owner bootstrap/TOTP",
     "native Telegram Mini App E2E",
     "real AI invoices/component pricing",
@@ -79,18 +79,29 @@
     "ledger": "passed",
     "durableTasks": "passed",
     "dailyBackup": "blocked",
-    "backupFreshness": "blocked"
+    "backupFreshness": "blocked",
+    "scheduledCronObservedAt": "2026-12-06T22:30:09.876Z"
   },
   "realOidcStart": {
     "frontend": 200,
     "admin": 200,
     "secureStateCookie": true,
-    "consentAndCallbackVerified": false
+    "consentAndCallbackVerified": true
   },
   "anonymousBrowser": {
     "passed": 24,
     "total": 24,
     "tlsValidationDisabled": false,
     "proxyCAImportedLocally": true
+  },
+  "realWebAuthentication": {
+    "ownerConfirmed": true,
+    "activeWebSessions": 1,
+    "activeBotSessions": 1,
+    "accountCount": 1,
+    "sharedWebBotAccounts": 1,
+    "consumedOidcChallenges": 1,
+    "adminBootstrap": "pending_exact_owner_identity",
+    "totpVerified": false
   }
 }
