@@ -15,7 +15,18 @@ const api = async <T>(path: string, token: string, body: unknown): Promise<T> =>
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(20000),
   });
-  if (!r.ok) throw new Error("backup_cloudflare_request_failed");
+  if (!r.ok) {
+    let suffix = "";
+    try {
+      const failure = await r.json<{ errors?: Array<{ code?: number }> }>();
+      const code = failure.errors?.[0]?.code;
+      if (code !== undefined && Number.isSafeInteger(code) && code >= 0 && code <= 1000000)
+        suffix = `_code_${code}`;
+    } catch {
+      /* Never record a raw provider response or authentication header. */
+    }
+    throw new Error(`backup_cloudflare_http_${r.status}${suffix}`);
+  }
   return r.json<T>();
 };
 export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise<void> => {
@@ -31,6 +42,7 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
   ).first<{ checked_at: string; status: string }>();
   if (previous?.status === "passed" && Date.parse(previous.checked_at) > Date.now() - 23 * 3600000)
     return;
+  let stage = "inventory";
   try {
     const q = await api<{ result: Array<{ results: Array<{ name: string }> }> }>(
       `/d1/database/${database}/query`,
@@ -42,17 +54,21 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
     const tables = q.result.flatMap((x) => x.results).map((x) => x.name);
     if (!tables.includes("financial_ledger_entries") || !tables.includes("d1_migrations"))
       throw new Error("backup_table_inventory_incomplete");
+    stage = "export_start";
     let response = await api<ExportReply>(`/d1/database/${database}/export`, env.D1_BACKUP_TOKEN, {
       output_format: "polling",
       dump_options: { tables },
     });
     for (let tries = 0; response.result.status !== "complete" && tries < 20; tries++) {
+      if (response.result.status === "error") throw new Error("backup_export_failed");
+      stage = "export_poll";
       await new Promise((resolve) => setTimeout(resolve, 1000));
       response = await api<ExportReply>(`/d1/database/${database}/export`, env.D1_BACKUP_TOKEN, {
         output_format: "polling",
         current_bookmark: response.result.at_bookmark,
       });
     }
+    stage = "download_origin";
     const target = response.result.result?.signed_url;
     if (!target) throw new Error("backup_export_not_ready");
     const url = new URL(target);
@@ -61,7 +77,11 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
       !(url.hostname.endsWith(".cloudflarestorage.com") || url.hostname.endsWith(".cloudflare.com"))
     )
       throw new Error("unexpected_backup_download_origin");
-    const exported = await fetch(url, { signal: AbortSignal.timeout(30000), redirect: "error" });
+    stage = "download";
+    const exported = await fetch(url.toString(), {
+      signal: AbortSignal.timeout(30000),
+      redirect: "manual",
+    });
     if (!exported.ok || !exported.body) throw new Error("backup_export_download_failed");
     const reader = exported.body.getReader();
     const parts: Uint8Array[] = [];
@@ -82,6 +102,8 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
       bytes.set(p, offset);
       offset += p.length;
     }
+    if (size === 0) throw new Error("backup_export_empty");
+    stage = "encrypt";
     const id = crypto.randomUUID();
     const stamp = new Date().toISOString();
     const prefix = `daily/${stamp.slice(0, 10)}/${id}`;
@@ -105,6 +127,7 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
       format: "d1-filtered-sql-v1",
       rebuildFts: true,
     };
+    stage = "manifest";
     await env.BACKUPS.put(`${prefix}/manifest.json`, JSON.stringify(manifest), {
       httpMetadata: { contentType: "application/json" },
     });
@@ -113,10 +136,13 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
       bytes: size,
       sha256: manifest.sha256,
     });
-  } catch {
-    await recordOperationalCheck(env.DB, "daily_backup", "failed", {
-      reason: "backup_execution_failed",
-    });
+  } catch (error) {
+    const reason =
+      error instanceof Error &&
+      /^(?:backup_[a-z0-9_]+|unexpected_backup_download_origin)$/u.test(error.message)
+        ? error.message
+        : "backup_execution_failed";
+    await recordOperationalCheck(env.DB, "daily_backup", "failed", { stage, reason });
   }
 };
 export const readStagingBackup = async (
