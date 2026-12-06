@@ -18,7 +18,10 @@ for (const [surface, url, title] of [
   }, info) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(url);
+    const navigation = await page.goto(url);
+    expect(navigation?.status()).toBe(200);
+    expect(navigation?.headers()["content-security-policy"]).toContain("object-src 'none'");
+    expect(navigation?.headers()["referrer-policy"]).toBe("no-referrer");
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     const account = await page.request.get(`${url}/api/v1/account`);
     expect(account.status()).toBe(401);
@@ -67,12 +70,25 @@ for (const [surface, url, title] of [
   });
 }
 
-test("production bundle does not enable development fixtures and honors system dark theme", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.goto(`${frontend}/?preview=synthetic`);
-  await expect(page.getByRole("heading", { name: "Yuristimga xush kelibsiz" })).toBeVisible();
-  await expect(page.getByText("DEVELOPMENT PREVIEW")).toHaveCount(0);
-  expect(await page.locator("html").getAttribute("data-theme")).toBe("dark");
-});
+for (const [surface, url, title] of [
+  ["frontend", frontend, "Yuristimga xush kelibsiz"],
+  ["admin", admin, "Admin Panelga kirish"],
+] as const) {
+  test(`${surface}: production bundle honors system and explicit theme preferences`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`${url}/?preview=synthetic`);
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByText("DEVELOPMENT PREVIEW")).toHaveCount(0);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.screenshot({
+      path: `evidence/stage15/browser/${info.project.name}-${surface}-dark.png`,
+      fullPage: true,
+    });
+    await page.evaluate(() => localStorage.setItem("yuristim.theme", "light"));
+    await page.reload();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+}

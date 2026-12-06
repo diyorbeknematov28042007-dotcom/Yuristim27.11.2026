@@ -22,7 +22,13 @@ declare global {
   }
 }
 
-export const telegram = () => window.Telegram?.WebApp;
+// The SDK also creates WebApp in an ordinary browser with a default light theme.
+// Its presence alone must not override website preferences or invoke native methods.
+// initData is only a context hint here; identity is always verified by the API.
+export const telegram = () => {
+  const app = window.Telegram?.WebApp;
+  return app?.initData ? app : undefined;
+};
 export const isMiniApp = (): boolean => Boolean(telegram()?.initData);
 
 export const initializeTelegram = (): TelegramTheme | null => {

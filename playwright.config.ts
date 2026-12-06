@@ -2,6 +2,10 @@ import { defineConfig } from "@playwright/test";
 import serverlessChromium from "@sparticuz/chromium";
 
 const useServerless = process.env.PLAYWRIGHT_SERVERLESS === "1";
+// Playwright's browser and request context do not inherit Node's environment proxy.
+// Keep this opt-in so CI and ordinary development retain their normal network path.
+const proxyUrl = process.env.PLAYWRIGHT_PROXY;
+const proxy = proxyUrl ? new URL(proxyUrl) : undefined;
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
@@ -10,6 +14,15 @@ export default defineConfig({
   reporter: [["list"], ["json", { outputFile: "test-results/browser-results.json" }]],
   use: {
     browserName: "chromium",
+    ...(proxy
+      ? {
+          proxy: {
+            server: proxy.origin,
+            ...(proxy.username ? { username: decodeURIComponent(proxy.username) } : {}),
+            ...(proxy.password ? { password: decodeURIComponent(proxy.password) } : {}),
+          },
+        }
+      : {}),
     launchOptions: useServerless
       ? {
           executablePath: await serverlessChromium.executablePath(),

@@ -29,4 +29,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
-      - run: pnpm test:staging
+      - if: always()
+        run: pnpm test:staging
+      - name: Preserve anonymous staging evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: v3-staging-evidence-${{ github.run_id }}
+          path: |
+            evidence/stage15/browser/
+            evidence/stage15/staging-results.json
+            test-results/browser-results.json
+          retention-days: 14
+          if-no-files-found: error

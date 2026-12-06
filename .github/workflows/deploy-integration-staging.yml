@@ -73,7 +73,7 @@ jobs:
       - name: Run quality gates
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-        run: pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+        run: pnpm format:check && pnpm lint && pnpm typecheck && pnpm db:validate && pnpm test && pnpm build && pnpm security:secrets && pnpm audit:dependencies
 
       - name: Apply staging migrations
         env:
@@ -95,4 +95,6 @@ jobs:
         run: pnpm frontend:deploy:staging && pnpm admin:deploy:staging
 
       - name: Probe real staging boundaries
+        env:
+          EXPECTED_STAGING_SHA: ${{ needs.authorize.outputs.sha }}
         run: pnpm test:staging
