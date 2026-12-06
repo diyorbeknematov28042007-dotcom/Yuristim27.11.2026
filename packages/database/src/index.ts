@@ -109,3 +109,4 @@ export * from "./legal";
 export * from "./lawyer";
 export * from "./research";
 export * from "./interactive";
+export * from "./bot";

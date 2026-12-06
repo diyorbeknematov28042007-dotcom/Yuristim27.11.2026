@@ -1,8 +1,11 @@
-import { D1AccountRepository, type SessionPlatform } from "@yuristim/database";
+import { D1AccountRepository, D1BotRepository, type SessionPlatform } from "@yuristim/database";
 import { AppError } from "@yuristim/errors";
 import {
   clearCookie,
+  constantTimeTextEqual,
   csrfCookieName,
+  decryptJson,
+  encryptJson,
   enforceRateLimit,
   hmac,
   loginStateCookieName,
@@ -37,14 +40,15 @@ export const enforceAuthRateLimit = async (
   scope: string,
   maximum: number,
   windowSeconds: number,
+  keyMaterial?: string,
 ): Promise<void> => {
-  const ip = context.req.header("cf-connecting-ip") ?? "unavailable";
+  const rateLimitKey = keyMaterial ?? context.req.header("cf-connecting-ip") ?? "unavailable";
   const privacyKey = requireSecret(
     context.env.AUTH_ENCRYPTION_KEY,
     "Authentication encryption key",
   );
   const decision = await repositoryFor(context).checkRateLimit({
-    keyHash: toHex(await hmac("SHA-256", privacyKey, ip)),
+    keyHash: toHex(await hmac("SHA-256", privacyKey, rateLimitKey)),
     scope,
     nowSeconds: Math.floor(Date.now() / 1_000),
     windowSeconds,
@@ -70,6 +74,7 @@ export const createIdentitySession = async (
     deviceId?: string;
     deviceName?: string;
     replaySource: "mini_app" | "web_oidc" | "bot_adapter" | "recovery";
+    botChatId?: string;
   },
 ): Promise<CreatedSession> => {
   const config = context.get("config");
@@ -100,9 +105,48 @@ export const createIdentitySession = async (
     await repository.grantRole(account.id, "owner");
   }
 
+  const expiresAt = new Date(now.getTime() + config.SESSION_TTL_SECONDS * 1_000).toISOString();
+  if (input.platform === "bot" && input.botChatId !== undefined) {
+    const botRepository = new D1BotRepository(context.env.DB, {
+      timeoutMs: config.REQUEST_TIMEOUT_MS,
+      signal: context.req.raw.signal,
+    });
+    const stored = await botRepository.getSessionCredential(account.id, input.botChatId, nowIso);
+    if (stored !== null) {
+      try {
+        const credential = await decryptJson<{ sessionToken: string }>(
+          stored.tokenCiphertext,
+          requireSecret(context.env.AUTH_ENCRYPTION_KEY, "Authentication encryption key"),
+        );
+        if (
+          await constantTimeTextEqual(await sha256Hex(credential.sessionToken), stored.tokenHash)
+        ) {
+          await repository.touchSession(stored.sessionId, nowIso, expiresAt);
+          await botRepository.saveSessionCredential({
+            accountId: account.id,
+            chatId: input.botChatId,
+            sessionId: stored.sessionId,
+            tokenCiphertext: stored.tokenCiphertext,
+            expiresAt,
+            now: nowIso,
+          });
+          return {
+            accountId: account.id,
+            sessionId: stored.sessionId,
+            sessionToken: credential.sessionToken,
+            csrfToken: null,
+            expiresAt,
+            onboardingCompleted: account.onboardingCompleted,
+          };
+        }
+      } catch {
+        // Key rotation or a stale encrypted credential creates a fresh opaque session below.
+      }
+    }
+  }
+
   const sessionToken = randomToken();
   const csrfToken = input.platform === "bot" ? null : randomToken();
-  const expiresAt = new Date(now.getTime() + config.SESSION_TTL_SECONDS * 1_000).toISOString();
   const userAgent = context.req.header("user-agent");
   const ip = context.req.header("cf-connecting-ip");
   const privacyKey = requireSecret(
@@ -130,6 +174,23 @@ export const createIdentitySession = async (
     requestId: context.get("requestId"),
     metadata: { platform: input.platform },
   });
+  if (input.platform === "bot" && input.botChatId !== undefined) {
+    const botRepository = new D1BotRepository(context.env.DB, {
+      timeoutMs: config.REQUEST_TIMEOUT_MS,
+      signal: context.req.raw.signal,
+    });
+    await botRepository.saveSessionCredential({
+      accountId: account.id,
+      chatId: input.botChatId,
+      sessionId,
+      tokenCiphertext: await encryptJson(
+        { sessionToken },
+        requireSecret(context.env.AUTH_ENCRYPTION_KEY, "Authentication encryption key"),
+      ),
+      expiresAt,
+      now: nowIso,
+    });
+  }
   return {
     accountId: account.id,
     sessionId,

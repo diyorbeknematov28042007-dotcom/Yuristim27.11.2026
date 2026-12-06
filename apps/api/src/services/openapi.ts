@@ -38,7 +38,7 @@ export const openApiDocument = {
   openapi: "3.1.0",
   info: {
     title: "Yuristim Backend API",
-    version: "0.11.0",
+    version: "0.13.0",
     description:
       "Development Stage 11 deterministic zero-credit interactive legal services, versioned rules, research, legal knowledge, AI, financial and authentication contract.",
   },

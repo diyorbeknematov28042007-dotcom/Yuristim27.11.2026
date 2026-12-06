@@ -56,6 +56,11 @@ const botIdentitySchema = z.object({
   username: z.string().min(1).max(64).optional(),
   displayName: z.string().min(1).max(128).optional(),
   languageCode: z.string().min(2).max(16).optional(),
+  chatId: z
+    .string()
+    .regex(/^[1-9]\d{0,15}$/u)
+    .refine((value) => Number.isSafeInteger(Number(value)), "Telegram chat is outside safe range")
+    .optional(),
   deviceName: z.string().min(1).max(128).optional(),
 });
 
@@ -210,11 +215,10 @@ authRoutes.post("/web/callback", async (context) => {
   );
 });
 
-const parseAndVerifyBotBody = async <T>(
+export const parseAndVerifyBotBody = async <T>(
   context: Parameters<typeof repositoryFor>[0],
   schema: z.ZodType<T>,
 ): Promise<{ input: T; replayKey: string }> => {
-  await enforceAuthRateLimit(context, "bot_adapter", 30, 60);
   const body = await context.req.text();
   const replayKey = await verifyBotAdapterSignature({
     body,
@@ -234,6 +238,13 @@ const parseAndVerifyBotBody = async <T>(
 
 authRoutes.post("/telegram/bot/session", async (context) => {
   const { input, replayKey } = await parseAndVerifyBotBody(context, botIdentitySchema);
+  await enforceAuthRateLimit(
+    context,
+    "bot_adapter_session",
+    60,
+    60,
+    `telegram:${input.telegramUserId}`,
+  );
   const session = await createIdentitySession(context, {
     identity: {
       telegramUserId: input.telegramUserId,
@@ -245,6 +256,7 @@ authRoutes.post("/telegram/bot/session", async (context) => {
     },
     platform: "bot",
     replaySource: "bot_adapter",
+    ...(input.chatId === undefined ? {} : { botChatId: input.chatId }),
     ...(input.deviceName === undefined ? {} : { deviceName: input.deviceName }),
   });
   return context.json(
@@ -264,6 +276,13 @@ authRoutes.post("/recovery/telegram/issue", async (context) => {
   const { input, replayKey } = await parseAndVerifyBotBody(
     context,
     botIdentitySchema.pick({ telegramUserId: true }),
+  );
+  await enforceAuthRateLimit(
+    context,
+    "bot_adapter_recovery",
+    5,
+    900,
+    `telegram:${input.telegramUserId}`,
   );
   await repositoryFor(context).consumeReplayNonce({
     nonceHash: await sha256Hex(replayKey),

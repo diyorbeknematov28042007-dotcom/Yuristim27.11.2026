@@ -264,7 +264,7 @@ export const ProfilePage = ({ account }: { account: Account }) => {
             <SettingRow
               icon={Info}
               title="Platforma haqida"
-              description="Yuristim v0.12.0 · Stage 12"
+              description="Yuristim v0.13.0 · Stage 13"
             >
               <span />
             </SettingRow>

@@ -19,7 +19,7 @@ systemRoutes.get("/status", (context) => {
     successResponse(
       {
         platform: "yuristim",
-        stage: "interactive_services",
+        stage: "telegram_bot",
         status: "operational",
         environment: config.APP_ENV,
       },

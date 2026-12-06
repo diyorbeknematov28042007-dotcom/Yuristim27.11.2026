@@ -283,6 +283,7 @@ export const executeRun = async (
     const settled = await settleCompleted(run, result);
     return {
       runId: run.runId,
+      requestMessageId: run.requestMessageId,
       messageId: settled.messageId,
       model: run.model.modelName,
       verificationStatus: "unverified" as const,
@@ -345,7 +346,13 @@ export const executeStream = async (
     let providerResponseId: string | null = null;
     let eventCount = 0;
     try {
-      await writer.write(sseFrame("run", { runId: run.runId, model: run.model.modelName }));
+      await writer.write(
+        sseFrame("run", {
+          runId: run.runId,
+          requestMessageId: run.requestMessageId,
+          model: run.model.modelName,
+        }),
+      );
       while (true) {
         const next = await reader.read();
         if (next.done) break;

@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./app";
-import { initializeTelegram } from "./lib/telegram";
+import { initializeTelegram, miniAppStartPath } from "./lib/telegram";
 import "./styles.css";
 
 const root = document.querySelector<HTMLDivElement>("#root");
@@ -21,6 +21,11 @@ const bootstrap = async (): Promise<void> => {
   if (import.meta.env.DEV) {
     const { installDevelopmentPreview } = await import("./lib/development-preview");
     installDevelopmentPreview();
+  }
+
+  const startPath = miniAppStartPath();
+  if (startPath !== null && window.location.pathname === "/") {
+    window.history.replaceState(null, "", startPath);
   }
 
   createRoot(root).render(

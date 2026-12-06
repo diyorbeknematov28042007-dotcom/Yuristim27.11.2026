@@ -30,6 +30,7 @@ import { researchRoutes } from "./routes/research";
 import { adminResearchRoutes } from "./routes/admin-research";
 import { interactiveRoutes } from "./routes/interactive";
 import { adminInteractiveRoutes } from "./routes/admin-interactive";
+import { botRoutes } from "./routes/bot";
 import {
   D1AIRepository,
   D1FinancialRepository,
@@ -82,6 +83,7 @@ app.route("/api/v1/research", researchRoutes);
 app.route("/api/v1/admin/research", adminResearchRoutes);
 app.route("/api/v1/interactive", interactiveRoutes);
 app.route("/api/v1/admin/interactive", adminInteractiveRoutes);
+app.route("/api/v1/bot", botRoutes);
 
 const knownPaths = new Set([
   "/health",
@@ -184,6 +186,11 @@ const knownPaths = new Set([
   "/api/v1/interactive/reminders",
   "/api/v1/admin/interactive/rules",
   "/api/v1/admin/interactive/parameters",
+  "/api/v1/bot/updates/claim",
+  "/api/v1/bot/updates/complete",
+  "/api/v1/bot/updates/fail",
+  "/api/v1/bot/state/get",
+  "/api/v1/bot/state/set",
 ]);
 
 app.notFound((context) => {

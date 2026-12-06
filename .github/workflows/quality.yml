@@ -10,6 +10,7 @@ on:
       - development/stage-06-design-system
       - development/stage-07-yuristim-ai
       - development/stage-12-frontend
+      - development/stage-13-telegram-bot
 
 permissions:
   contents: read
