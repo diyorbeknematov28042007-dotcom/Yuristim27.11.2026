@@ -356,6 +356,7 @@ adminPanelRoutes.patch("/settings/feature-flags/:key", async (context) => {
       "real_payments",
       "credit_purchases",
       "pro_subscription_purchases",
+      "production_telegram_webhook",
       "telegram_production_webhook",
     ].includes(key)
   ) {

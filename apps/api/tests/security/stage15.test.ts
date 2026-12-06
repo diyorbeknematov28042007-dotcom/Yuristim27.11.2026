@@ -113,6 +113,7 @@ describe("Stage 15 adversarial integration boundaries (synthetic local identitie
       "real_payments",
       "credit_purchases",
       "pro_subscription_purchases",
+      "production_telegram_webhook",
       "telegram_production_webhook",
     ]) {
       expect(
@@ -128,6 +129,10 @@ describe("Stage 15 adversarial integration boundaries (synthetic local identitie
         ).status,
       ).toBe(403);
     }
+    const stored = await env.DB.prepare(
+      "SELECT enabled FROM feature_flags WHERE key = 'production_telegram_webhook'",
+    ).first<{ enabled: number }>();
+    expect(stored?.enabled).toBe(0);
   });
 
   it("rejects cross-origin and cross-site requests before the service binding is called", async () => {
