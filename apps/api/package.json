@@ -1,6 +1,6 @@
 {
   "name": "@yuristim/api",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "deploy:staging": "wrangler deploy --config wrangler.jsonc"
   },
   "dependencies": {
+    "@yuristim/admin": "workspace:*",
     "@yuristim/ai": "workspace:*",
     "@yuristim/config": "workspace:*",
     "@yuristim/contracts": "workspace:*",

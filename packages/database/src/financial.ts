@@ -2096,6 +2096,43 @@ export class D1FinancialRepository {
     };
   }
 
+  async reconciliationHistory(limit = 20): Promise<
+    Array<{
+      id: string;
+      status: string;
+      accountsChecked: number;
+      mismatches: number;
+      createdAt: string;
+    }>
+  > {
+    const result = await runD1Operation(
+      () =>
+        this.database
+          .prepare(
+            `SELECT id, status, accounts_checked, mismatches, created_at
+             FROM reconciliation_runs
+             ORDER BY created_at DESC
+             LIMIT ?1`,
+          )
+          .bind(Math.max(1, Math.min(limit, 100)))
+          .all<{
+            id: string;
+            status: string;
+            accounts_checked: number;
+            mismatches: number;
+            created_at: string;
+          }>(),
+      this.policy,
+    );
+    return result.results.map((row) => ({
+      id: row.id,
+      status: row.status,
+      accountsChecked: row.accounts_checked,
+      mismatches: row.mismatches,
+      createdAt: row.created_at,
+    }));
+  }
+
   async analytics(): Promise<unknown> {
     const totals = await runD1Operation(
       () =>

@@ -1,6 +1,6 @@
 # Yuristim — Project Source
 
-> 06.12.2026 | Asosiy loyiha hujjati | Stage 03–12 Owner tomonidan tasdiqlangan; Stage 13 Telegram Bot implementatsiyasi Owner ko‘rigida.
+> 06.12.2026 | Asosiy loyiha hujjati | Stage 03–13 Owner tomonidan tasdiqlangan; Stage 14 Admin Panel implementatsiyasi Owner ko‘rigida.
 
 Yuristim — O‘zbekiston uchun AI yordamidagi huquqiy ekotizim: veb-sayt, Telegram Mini App va Telegram bot, alohida web Admin Panel. Ushbu README yagona loyiha spetsifikatsiyasi va qarorlar reyestri. Loyiha egasi yakuniy qarorlarni tasdiqlaydi. Quyidagi matn tasdiqlangan qarorlarning konspekti, to‘liq suhbat stenogrammasi emas. 10.02–10.16 faqat umumiy darajada tasdiqlangan; batafsil texnik yechimlar implementatsiyada tekshiriladi.
 
@@ -169,8 +169,8 @@ Har bir bosqich faqat uning bo‘limidagi real test va deployment dalillari doir
 - [x] Research foundation; real AI execution, durable jobs va export Stage 15 blokida.
 - [x] Eight interactive services contractlari; tasdiqlanmagan yuridik registr/formulalar fail-closed va Stage 15 blokida.
 - [x] New shared web/Mini App frontend; real Telegram E2E, staging assets va final accessibility matrix Stage 15 blokida.
-- [ ] Telegram bot integration — Stage 13 Draft PR Owner ko‘rigida; real staging credentials va E2E kutilmoqda.
-- [ ] Admin Panel.
+- [x] Telegram bot integration — Stage 13 Owner tomonidan tasdiqlangan va PR #11 `main` branchga merge qilingan; real staging credentials va E2E Stage 15 blokida.
+- [ ] Admin Panel — Stage 14 implementatsiyasi `development/stage-14-admin-panel` branchida; Draft PR Owner ko‘rigida.
 - [ ] Integration, security, accessibility, load and recovery tests.
 - [ ] Production release approval.
 
@@ -1170,3 +1170,87 @@ Branch `development/stage-13-telegram-bot` is represented by Draft PR [#11](http
 5. Complete full feature-level RU/EN copy, real-device accessibility checks and the remaining Stage 12 staging evidence. Retain payment functions disabled and unsupported legal calculations fail-closed.
 
 This Draft PR must not merge until Owner review. Stage 14 must not begin without explicit Owner approval. Legacy Cloudflare resources, the production bot and the independent Yuristim landing-page project were not modified.
+
+### Stage 13 — Owner acceptance (06.12.2026)
+
+Owner approved the partial Stage 13 Telegram Bot implementation. PR [#11](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/pull/11) was merged into `main` as merge commit `5aeffd9f0c0068d0f32b174d42450718edf6f46a`. The following work remains explicitly deferred to Stage 15: provision a fresh staging-only Telegram bot and matching secrets; apply migration `0018` and verify real webhook/onboarding/session reuse/deduplication; verify balance, Lite/Pro, stop/regenerate and Mini App deep links with a real Telegram account; finish approved provider credentials/pricing, private R2 files, OCR/document and voice execution; add Queue/Workflow processing only if measured webhook latency requires it; finish RU/EN copy and real-device evidence. Payments remain disabled and unsupported legal calculations remain fail-closed. Stage 14 Admin Panel Development may begin. No production authorization was granted.
+
+## 25. Development Stage 14 — Admin Panel Development
+
+Status on 06.12.2026: **Partial — a separate protected Admin application, canonical five-role RBAC model, mandatory TOTP boundary, real D1 dashboard/users/security/support data, existing domain administration surfaces, append-only administration evidence and isolated staging deployment policy are implemented. Provider-backed notifications, complete infrastructure telemetry, real admin Telegram E2E, remote staging deployment and screenshots remain blocked by missing approved adapters or credentials. This Draft PR must remain unmerged until Owner approval; Stage 15 has not started.**
+
+### 25.1 Architecture and protected administration boundary
+
+- `@yuristim/admin-app` is a desktop-first React 19, TypeScript, Vite and Tailwind application. It uses the approved Stage 06 tokens/UI/logo, TanStack Query, Recharts and Lucide, with responsive mobile navigation, Light/Dark/System support and route-level code splitting.
+- `@yuristim/admin` is the canonical server/client-safe policy package. It defines `owner`, `super_admin`, `admin`, `moderator` and `support` roles with explicit permissions. Unknown roles add no permission. Owner-only pricing, role-management and system-setting powers are absent from every delegated role.
+- The application uses Telegram Web OIDC as first factor and the existing admin TOTP APIs as mandatory second factor. Every `/api/v1/admin/panel/*` route independently verifies authenticated session, admin role, recent TOTP and the required permission on the server; sidebar visibility is only a UX projection and never an authorization control.
+- Reconfiguring an existing TOTP credential now requires a recently TOTP-verified admin session. This prevents a first-factor-only session from replacing established 2FA. Owner role is immutable and cannot be assigned, removed or delegated through the API.
+- The Admin Worker serves static assets and proxies only same-origin `/api/*` calls to the existing V3 API through a Service Binding. It has no provider key or database binding and uses the existing secure cookie/CSRF contract. The API and OpenAPI application version are `0.14.0`.
+
+### 25.2 Real data, management modules and fail-closed state
+
+Dashboard values are calculated from current D1 records: total/DAU/WAU/MAU/new/Free/Pro users, AI requests/errors, issued/consumed credits, direct API cost, recognized payment revenue, security/research errors, seven-day activity and platform sessions. Infrastructure cost remains `null` because no authoritative cost adapter exists. Empty production tables render empty states; no synthetic chart point, user, lawyer, ticket, transaction, source or alert is generated.
+
+The protected UI exposes:
+
+| Area | Implemented state |
+| --- | --- |
+| Dashboard and analytics | Real D1 aggregate snapshot, seven-day activity, platform sessions and health/error counters |
+| Users | Search/status/plan filters, real profile, masked Telegram identity, justified 15-minute sensitive-access grant, sessions, read-only ledger, audited status changes and session revocation with confirmations |
+| AI | Existing Lite/Pro registry, provider capability, usage/cost/error and emergency-control APIs; keys never returned; no automatic fallback |
+| Lawyers | Existing registration/verifications/statistics/complaints administration APIs, preserving decision history and no fake catalogue |
+| Research | Existing status/source/job/cost controls and fail-closed Queue/R2/provider capability state |
+| Interactive services | Existing server-side rule/parameter versions, approval/rollback and emergency controls; no legal formula is copied into the frontend |
+| Finance | Existing analytics, append-only ledger operations and readable reconciliation history; pricing remains Owner-only and payment intents remain disabled |
+| Legal Knowledge Base | Existing official sources, ingestion runs and quarantine APIs; unavailable storage/vector capabilities stay unavailable |
+| Infrastructure | Only current API Worker/D1 and configured bindings are reported available; R2, Queues, Vectorize and Workflows remain unavailable when unbound |
+| Notifications/support | UZ/RU/EN template storage, explicit unavailable delivery status, real support queue/assignment/status history foundation |
+| Security/settings | Active sessions, rate-limit windows, security events, append-only audit, RBAC registry, maintenance and feature-flag APIs |
+| Development Tracker | Sixteen-stage projection, PR links, status and Stage 15 backlog; `README.md` remains the named source of truth |
+
+Generic domain cards intentionally remain read-only where the existing backend has no approved mutation or provider adapter. They display `unavailable` or the real API error instead of simulating a successful operation.
+
+### 25.3 Immutable evidence and financial safety
+
+Migration `0019_admin_panel.sql` adds `admin_actions`, time-limited `admin_sensitive_access_grants`, support tickets/events, localized notification templates and the maintenance setting. Database triggers reject update/delete of administration actions, sensitive-access grants and support history. Audit rows therefore cannot be deleted by Owner or any other administrator through the application or normal D1 statements.
+
+Existing financial ledger rows remain immutable. Admin corrections continue through compensating transactions and existing idempotent financial operations; no endpoint for direct balance edit or ledger deletion was added. Reconciliation runs are persisted and now have a read-only history endpoint. Real payment systems and tariff purchases stay disabled. Pricing versions, tariff coefficients, maintenance mode, role management and feature-flag changes preserve Owner-only or explicit approved permissions and auditable reasons.
+
+### 25.4 Accessibility, tests and delivery policy
+
+- The UI includes semantic tables/headings, labelled controls, skip navigation, visible focus, live/error states, 44 px mobile controls, reduced-motion handling and representative axe checks toward WCAG 2.2 AA. This is not a final conformance claim; real screen-reader/browser/zoom/reflow certification remains Stage 15 work.
+- Loading, empty, error and unavailable states are explicit. Destructive user/session actions require confirmation and material administration actions require a reason recorded as a non-reversible hash plus request metadata.
+- `deploy-admin-staging.yml` is manual, accepts only a full SHA proven to belong to `development/stage-14-admin-panel`, uses the GitHub `staging` environment and targets only `yuristim-admin-v3-staging`. It cannot deploy production, alter legacy resources or apply a remote D1 migration.
+- Patched transitive versions are pinned for the current `cross-spawn` and `ws` high/critical advisories. The remaining dependency-audit finding is low severity; the configured high-severity gate passes.
+
+Final local verification for the current Stage 14 candidate:
+
+| Check | Result |
+| --- | ---: |
+| `pnpm format:check` | passed |
+| ESLint with a 4 GB local Node heap | passed |
+| `pnpm typecheck` | passed |
+| `pnpm db:validate && pnpm db:migrate:local` | passed: 19 ordered migrations |
+| `pnpm test:api` | passed: 126 tests |
+| `pnpm test:design` | passed: 15 tests |
+| `pnpm test:frontend` | passed: 9 tests |
+| `pnpm test:bot` | passed: 8 tests |
+| `pnpm test:admin` | passed: 9 tests |
+| `pnpm test:workflow` | passed: 7 tests |
+| Full automated test total | passed: 174 tests |
+| `pnpm build` | passed: API, Design Preview, frontend, bot and route-split Admin production builds |
+| `pnpm security:secrets` | passed: no known secret pattern in 295 tracked files |
+| High/critical dependency audit | passed; one low-severity transitive finding remains |
+
+Branch `development/stage-14-admin-panel` will be represented by a Draft PR before delivery. No remote migration or Worker deployment was attempted: Cloudflare staging credentials and an approved Admin-origin Telegram OIDC callback are unavailable. Consequently real admin login/TOTP E2E, remote data verification and trustworthy screenshots remain blocked rather than being fabricated from fixtures. Legacy Cloudflare resources, production and the independent landing-page project were not modified.
+
+### 25.5 Stage 15 backlog and Stage 14 boundary
+
+1. Register the isolated Admin staging origin/callback in Telegram OIDC, provision approved staging credentials, apply migration `0019` and deploy API/Admin exact approved SHAs; then execute Owner/Super Admin/Admin/Moderator/Support E2E with real accounts.
+2. Add authoritative Cloudflare usage/deployment/log telemetry and infrastructure-cost ingestion. Keep R2, Queues, Workflows and Vectorize unavailable until they are separately authorized and bound.
+3. Connect the approved notification delivery adapter and complete Telegram/system notification campaigns, delivery receipts and real escalation tests. Until then templates may be stored but delivery remains unavailable.
+4. Complete provider credentials/pricing, private R2/OCR/document/voice work, durable research jobs, legal corpus/Vectorize ingestion and official legal registries carried from earlier stages. Payments remain disabled pending separate Owner, legal and provider approval.
+5. Complete full feature-level RU/EN administration copy, browser/real-device/screen-reader/200% zoom/400% reflow verification, load/recovery/security review and capture authenticated staging screenshots.
+6. Expand currently read-only domain cards into approved mutation workflows only where matching protected backend contracts and legal/operational policy exist; do not add frontend-only business rules or synthetic data.
+
+This Draft PR must not merge until Owner review. Stage 15 must not begin without explicit Owner approval. No production or paid-resource authorization is granted by this implementation.

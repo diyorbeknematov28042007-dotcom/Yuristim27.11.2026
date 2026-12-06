@@ -225,6 +225,15 @@ adminFinancialRoutes.post("/reconciliation", financeAdmin, async (context) => {
   return context.json(successResponse(result, context.get("requestId")), 201);
 });
 
+adminFinancialRoutes.get("/reconciliation", financeAdmin, async (context) =>
+  context.json(
+    successResponse(
+      { runs: await financialRepositoryFor(context).reconciliationHistory() },
+      context.get("requestId"),
+    ),
+  ),
+);
+
 adminFinancialRoutes.get("/analytics", financeAdmin, async (context) =>
   context.json(
     successResponse(await financialRepositoryFor(context).analytics(), context.get("requestId")),

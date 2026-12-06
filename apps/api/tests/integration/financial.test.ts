@@ -483,6 +483,13 @@ describe("Financial Core API", () => {
       status: "passed",
       mismatches: 0,
     });
+    const history = await SELF.fetch("https://example.test/api/v1/admin/financial/reconciliation", {
+      headers: ownerHeaders,
+    });
+    expect(history.status).toBe(200);
+    expect(await dataOf<{ runs: Array<{ status: string }> }>(history)).toMatchObject({
+      runs: [{ status: "passed" }],
+    });
   });
 
   it("converts foreign provider cost through the last verified CBU rate", async () => {

@@ -1,3 +1,4 @@
+import { permissionsForRoles } from "@yuristim/admin";
 import { successResponse } from "@yuristim/contracts";
 import { AppError } from "@yuristim/errors";
 import { decryptJson, encryptJson, generateTotpSecret, verifyTotpCode } from "@yuristim/security";
@@ -15,14 +16,6 @@ import type { AppBindings } from "../types";
 
 const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/u) });
 
-const rolePermissions: Readonly<Record<string, readonly string[]>> = {
-  owner: ["admin:*"],
-  super_admin: ["users:read", "users:moderate", "support:manage", "security:read"],
-  admin: ["users:read", "users:moderate", "support:manage"],
-  moderator: ["users:read", "users:moderate"],
-  support: ["users:read", "support:manage"],
-};
-
 export const adminRoutes = new Hono<AppBindings>();
 adminRoutes.use("*", sessionAuthenticationMiddleware);
 adminRoutes.use("*", csrfMiddleware);
@@ -31,9 +24,24 @@ adminRoutes.use("*", adminRoleMiddleware);
 adminRoutes.post("/auth/totp/setup", async (context) => {
   const principal = context.get("principal");
   if (principal === undefined) throw new AppError("UNAUTHORIZED", "Authentication required");
+  const repository = repositoryFor(context);
+  const existingCredential = await repository.getTotpCredential(principal.accountId);
+  if (existingCredential?.confirmedAt !== null && existingCredential !== null) {
+    const verifiedAt = principal.adminVerifiedAt;
+    const verifiedRecently =
+      verifiedAt !== null &&
+      verifiedAt !== undefined &&
+      Date.now() - new Date(verifiedAt).getTime() <= 12 * 60 * 60 * 1_000;
+    if (!verifiedRecently) {
+      throw new AppError(
+        "FORBIDDEN",
+        "A verified admin session is required to rotate an existing TOTP credential",
+      );
+    }
+  }
   const secret = generateTotpSecret();
   const now = new Date().toISOString();
-  await repositoryFor(context).saveTotpCredential(
+  await repository.saveTotpCredential(
     principal.accountId,
     await encryptJson(
       { secret },
@@ -41,6 +49,12 @@ adminRoutes.post("/auth/totp/setup", async (context) => {
     ),
     now,
   );
+  await repository.recordSecurityEvent({
+    accountId: principal.accountId,
+    sessionId: principal.sessionId,
+    eventType: existingCredential === null ? "admin_totp_setup_started" : "admin_totp_rotated",
+    requestId: context.get("requestId"),
+  });
   const label = encodeURIComponent(`Yuristim:${principal.accountId}`);
   const uri = `otpauth://totp/${label}?secret=${secret}&issuer=Yuristim&algorithm=SHA1&digits=6&period=30`;
   return context.json(
@@ -108,13 +122,14 @@ adminRoutes.post("/auth/totp/verify", async (context) => {
 adminRoutes.get("/auth/context", adminTotpMiddleware, (context) => {
   const principal = context.get("principal");
   if (principal === undefined) throw new AppError("UNAUTHORIZED", "Authentication required");
-  const permissions = new Set<string>();
-  for (const role of principal.roles) {
-    for (const permission of rolePermissions[role] ?? []) permissions.add(permission);
-  }
   return context.json(
     successResponse(
-      { accountId: principal.accountId, roles: principal.roles, permissions: [...permissions] },
+      {
+        accountId: principal.accountId,
+        roles: principal.roles,
+        permissions: permissionsForRoles(principal.roles),
+        totpVerifiedAt: principal.adminVerifiedAt,
+      },
       context.get("requestId"),
     ),
   );

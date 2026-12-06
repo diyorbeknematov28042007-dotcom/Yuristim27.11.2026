@@ -87,6 +87,11 @@ describe("D1 foundation migrations", () => {
         "bot_update_receipts",
         "bot_chat_states",
         "bot_session_credentials",
+        "admin_actions",
+        "admin_sensitive_access_grants",
+        "support_tickets",
+        "support_ticket_events",
+        "notification_templates",
       ]),
     );
   });
@@ -114,6 +119,7 @@ describe("D1 foundation migrations", () => {
       "0016_interactive_services.sql",
       "0017_seed_interactive_foundation.sql",
       "0018_telegram_bot.sql",
+      "0019_admin_panel.sql",
     ]);
   });
 

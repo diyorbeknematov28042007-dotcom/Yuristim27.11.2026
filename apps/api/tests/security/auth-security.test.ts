@@ -96,7 +96,26 @@ describe("authentication security controls", () => {
     }>();
     expect(contextBody.success).toBe(true);
     expect(contextBody.data.roles).toContain("owner");
-    expect(contextBody.data.permissions).toEqual(["admin:*"]);
+    expect(contextBody.data.permissions).toEqual(
+      expect.arrayContaining([
+        "dashboard:read",
+        "users:sensitive_access",
+        "pricing:manage",
+        "security:manage_roles",
+        "settings:manage",
+      ]),
+    );
+    expect(contextBody.data.permissions).not.toContain("admin:*");
+
+    const unverifiedRotationSession = await createBotSession(SELF, "900000001");
+    const blockedRotation = await SELF.fetch("https://example.test/api/v1/admin/auth/totp/setup", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${unverifiedRotationSession.accessToken}`,
+        "content-type": "application/json",
+      },
+    });
+    expect(blockedRotation.status).toBe(403);
   });
 
   it("verifies Telegram OIDC RS256 signature, audience, issuer and nonce", async () => {

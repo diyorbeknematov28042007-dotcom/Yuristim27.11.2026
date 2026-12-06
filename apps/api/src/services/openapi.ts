@@ -38,9 +38,9 @@ export const openApiDocument = {
   openapi: "3.1.0",
   info: {
     title: "Yuristim Backend API",
-    version: "0.13.0",
+    version: "0.14.0",
     description:
-      "Development Stage 11 deterministic zero-credit interactive legal services, versioned rules, research, legal knowledge, AI, financial and authentication contract.",
+      "Yuristim V3 API including the TOTP-gated Stage 14 Admin Panel, existing product services and fail-closed integration boundaries.",
   },
   servers: [
     {
@@ -68,6 +68,26 @@ export const openApiDocument = {
       get: {
         operationId: "getPlatformStatus",
         responses: { "200": response("Platform status", { type: "object" }) },
+      },
+    },
+    "/api/v1/admin/panel/dashboard": {
+      get: {
+        operationId: "getAdminDashboard",
+        security: [{ cookieAuth: [] }],
+        responses: {
+          "200": response("Real platform metrics", { type: "object" }),
+          "403": errorResponse("Admin role, permission or TOTP required"),
+        },
+      },
+    },
+    "/api/v1/admin/panel/users": {
+      get: {
+        operationId: "listAdminUsers",
+        security: [{ cookieAuth: [] }],
+        responses: {
+          "200": response("Paginated user administration projection", { type: "object" }),
+          "403": errorResponse("Admin permission required"),
+        },
       },
     },
     "/api/v1/version": {

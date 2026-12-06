@@ -31,6 +31,7 @@ import { adminResearchRoutes } from "./routes/admin-research";
 import { interactiveRoutes } from "./routes/interactive";
 import { adminInteractiveRoutes } from "./routes/admin-interactive";
 import { botRoutes } from "./routes/bot";
+import { adminPanelRoutes } from "./routes/admin-panel";
 import {
   D1AIRepository,
   D1FinancialRepository,
@@ -69,6 +70,7 @@ app.route("/api/v1", systemRoutes);
 app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/auth", authenticatedAuthRoutes);
 app.route("/api/v1/account", accountRoutes);
+app.route("/api/v1/admin/panel", adminPanelRoutes);
 app.route("/api/v1/admin", adminRoutes);
 app.route("/api/v1/financial", financialRoutes);
 app.route("/api/v1/admin/financial", adminFinancialRoutes);
@@ -114,6 +116,16 @@ const knownPaths = new Set([
   "/api/v1/admin/auth/totp/confirm",
   "/api/v1/admin/auth/totp/verify",
   "/api/v1/admin/auth/context",
+  "/api/v1/admin/panel/dashboard",
+  "/api/v1/admin/panel/users",
+  "/api/v1/admin/panel/security/roles",
+  "/api/v1/admin/panel/security/overview",
+  "/api/v1/admin/panel/infrastructure",
+  "/api/v1/admin/panel/analytics",
+  "/api/v1/admin/panel/settings",
+  "/api/v1/admin/panel/support/tickets",
+  "/api/v1/admin/panel/notifications/status",
+  "/api/v1/admin/panel/development/tracker",
   "/api/v1/financial/balance",
   "/api/v1/financial/ledger",
   "/api/v1/financial/subscription",
