@@ -17,6 +17,7 @@
     "SESSION_TTL_SECONDS": "2592000",
     "TELEGRAM_AUTH_MAX_AGE_SECONDS": "300",
     "GIT_COMMIT_SHA": "unavailable",
+    "TELEGRAM_OIDC_REDIRECT_URIS": "https://yuristim-frontend-v3-staging.diyorbeknematov28042007.workers.dev/auth/callback,https://yuristim-admin-v3-staging.diyorbeknematov28042007.workers.dev/auth/callback",
   },
   "d1_databases": [
     {

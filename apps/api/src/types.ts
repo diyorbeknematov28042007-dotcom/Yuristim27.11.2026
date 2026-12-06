@@ -16,6 +16,7 @@ export type AppSecrets = {
   OPENAI_API_BASE_URL?: string;
   AI_OPS_PROBE_TOKEN?: string;
   D1_BACKUP_TOKEN?: string;
+  STAGING_OPERATIONS_TOKEN?: string;
 };
 
 export type GatewayVariables = {

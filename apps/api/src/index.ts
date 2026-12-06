@@ -1,3 +1,4 @@
+import { opsStorageRoutes } from "./routes/ops-storage";
 import { successResponse, errorResponse } from "@yuristim/contracts";
 import { AppError } from "@yuristim/errors";
 import { logger } from "@yuristim/logger";
@@ -74,6 +75,7 @@ app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/auth", authenticatedAuthRoutes);
 app.route("/api/v1/account", accountRoutes);
 app.route("/api/v1/files", fileRoutes);
+app.route("/api/v1/ops", opsStorageRoutes);
 app.route("/api/v1/admin/panel", adminPanelRoutes);
 app.route("/api/v1/admin", adminRoutes);
 app.route("/api/v1/financial", financialRoutes);
