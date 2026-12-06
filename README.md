@@ -1242,7 +1242,7 @@ Final local verification for the current Stage 14 candidate:
 | `pnpm security:secrets` | passed: no known secret pattern in 295 tracked files |
 | High/critical dependency audit | passed; one low-severity transitive finding remains |
 
-Branch `development/stage-14-admin-panel` will be represented by a Draft PR before delivery. No remote migration or Worker deployment was attempted: Cloudflare staging credentials and an approved Admin-origin Telegram OIDC callback are unavailable. Consequently real admin login/TOTP E2E, remote data verification and trustworthy screenshots remain blocked rather than being fabricated from fixtures. Legacy Cloudflare resources, production and the independent landing-page project were not modified.
+Branch `development/stage-14-admin-panel` is represented by Draft PR [#12](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/pull/12). No remote migration or Worker deployment was attempted: Cloudflare staging credentials and an approved Admin-origin Telegram OIDC callback are unavailable. Consequently real admin login/TOTP E2E, remote data verification and trustworthy screenshots remain blocked rather than being fabricated from fixtures. Legacy Cloudflare resources, production and the independent landing-page project were not modified.
 
 ### 25.5 Stage 15 backlog and Stage 14 boundary
 

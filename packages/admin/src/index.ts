@@ -113,7 +113,7 @@ export const developmentStages: readonly DevelopmentStage[] = [
   { number: 11, name: "Interactive Services", status: "accepted", pullRequest: 9 },
   { number: 12, name: "Web & Mini App", status: "accepted", pullRequest: 10 },
   { number: 13, name: "Telegram Bot", status: "accepted", pullRequest: 11 },
-  { number: 14, name: "Admin Panel", status: "in_progress", pullRequest: null },
+  { number: 14, name: "Admin Panel", status: "in_progress", pullRequest: 12 },
   { number: 15, name: "Integration & Hardening", status: "planned", pullRequest: null },
   { number: 16, name: "Production Release", status: "planned", pullRequest: null },
 ] as const;
