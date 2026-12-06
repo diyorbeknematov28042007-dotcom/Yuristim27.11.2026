@@ -12,6 +12,12 @@
     "apps/bot/worker-configuration.d.ts",
     "apps/bot/src/**/*.ts",
     "apps/bot/tests/**/*.ts",
+    "apps/admin/src/**/*.ts",
+    "apps/admin/src/**/*.tsx",
+    "apps/admin/tests/**/*.ts",
+    "apps/admin/tests/**/*.tsx",
+    "apps/admin/vite.config.ts",
+    "apps/admin/worker.ts",
     "apps/api/src/**/*.ts",
     "apps/api/tests/**/*.ts",
     "apps/design-preview/src/**/*.ts",
@@ -29,6 +35,7 @@
     "packages/*/tests/**/*.tsx",
     "vitest.design.config.ts",
     "vitest.frontend.config.ts",
-    "vitest.bot.config.ts"
+    "vitest.bot.config.ts",
+    "vitest.admin.config.ts"
   ]
 }
