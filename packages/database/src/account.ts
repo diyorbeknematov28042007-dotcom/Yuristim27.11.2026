@@ -179,16 +179,27 @@ export class D1AccountRepository {
     return row === null ? null : mapAccount(row);
   }
 
-  async grantRole(
-    accountId: string,
-    role: "owner" | "super_admin" | "admin" | "moderator" | "support",
-  ): Promise<void> {
+  async bootstrapOwnerRole(accountId: string, requestId: string): Promise<void> {
+    const role = "owner";
     await runD1Operation(
       () =>
-        this.database
-          .prepare("INSERT OR IGNORE INTO account_roles (account_id, role) VALUES (?1, ?2)")
-          .bind(accountId, role)
-          .run(),
+        this.database.batch([
+          this.database
+            .prepare("INSERT OR IGNORE INTO account_roles (account_id, role) VALUES (?1, ?2)")
+            .bind(accountId, role),
+          // D1 batch statements execute transactionally. Only the insertion that actually grants
+          // the role writes an event; retries do not duplicate it, and audit failure rolls back.
+          this.database
+            .prepare(
+              "INSERT INTO audit_events(id,actor_type,action,entity_type,entity_id,request_id,metadata_json) SELECT ?1,'system','auth.role_bootstrap','account',?2,?3,?4 WHERE changes()=1",
+            )
+            .bind(
+              crypto.randomUUID(),
+              accountId,
+              requestId,
+              JSON.stringify({ role, source: "verified_telegram_owner_allowlist" }),
+            ),
+        ]),
       this.policy,
     );
   }

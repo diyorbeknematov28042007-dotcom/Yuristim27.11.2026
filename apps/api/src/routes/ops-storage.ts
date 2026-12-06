@@ -5,7 +5,7 @@ import { constantTimeTextEqual, sha256Hex, enforceRateLimit } from "@yuristim/se
 import { repositoryFor } from "../services/auth";
 import { sealChunk, openChunk } from "../services/private-storage";
 import { runOperationalJobs } from "../services/operations";
-import { createStagingBackup } from "../services/backups";
+import { createStagingBackup, readStagingBackup } from "../services/backups";
 import type { AppBindings } from "../types";
 import type { Context, MiddlewareHandler } from "hono";
 export const opsStorageRoutes = new Hono<AppBindings>();
@@ -74,4 +74,15 @@ opsStorageRoutes.post("/maintenance/run", async (c) => {
     "SELECT name,status FROM operational_checks ORDER BY name",
   ).all();
   return c.json(successResponse({ checks: checks.results }, c.get("requestId")));
+});
+
+// Fixed latest-staging artifact only; no caller-supplied object key or database ID.
+// This credential is independent of user sessions and removed after a recovery drill.
+opsStorageRoutes.get("/maintenance/backup/download", async (c) => {
+  const last = await c.env.DB.prepare(
+    "SELECT details_json FROM operational_checks WHERE name='daily_backup' AND status='passed'",
+  ).first<{ details_json: string }>();
+  if (!last) throw new AppError("NOT_FOUND", "No successful backup exists");
+  const { prefix } = JSON.parse(last.details_json) as { prefix: string };
+  return readStagingBackup(c.env, prefix);
 });

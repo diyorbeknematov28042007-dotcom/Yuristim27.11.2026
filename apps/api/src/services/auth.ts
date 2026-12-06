@@ -102,7 +102,7 @@ export const createIdentitySession = async (
     context.env.OWNER_TELEGRAM_ID !== undefined &&
     context.env.OWNER_TELEGRAM_ID === input.identity.telegramUserId
   ) {
-    await repository.grantRole(account.id, "owner");
+    await repository.bootstrapOwnerRole(account.id, context.get("requestId"));
   }
 
   const expiresAt = new Date(now.getTime() + config.SESSION_TTL_SECONDS * 1_000).toISOString();

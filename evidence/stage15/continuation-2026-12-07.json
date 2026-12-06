@@ -33,13 +33,13 @@
     ]
   },
   "localTests": {
-    "api": 154,
+    "api": 156,
     "design": 15,
     "frontend": 11,
     "bot": 12,
     "admin": 10,
     "workflow": 8,
-    "total": 210
+    "total": 212
   },
   "localGates": {
     "format": "passed",
@@ -50,8 +50,7 @@
     "dependencies": "no known vulnerabilities"
   },
   "notVerified": [
-    "Admin OIDC and all-role E2E",
-    "Owner bootstrap/TOTP",
+    "All-role authenticated E2E",
     "native Telegram Mini App E2E",
     "real AI invoices/component pricing",
     "durable real provider recovery",
@@ -101,7 +100,19 @@
     "accountCount": 1,
     "sharedWebBotAccounts": 1,
     "consumedOidcChallenges": 1,
-    "adminBootstrap": "pending_exact_owner_identity",
-    "totpVerified": false
+    "adminBootstrap": "configured_for_explicit_verified_owner_identity",
+    "totpVerified": true
+  },
+  "realAdminAuthentication": {
+    "ownerConfirmedPanelEntry": true,
+    "confirmedTotpCredentials": 1,
+    "elevatedOwnerSessions": 1,
+    "ownerCount": 1,
+    "allRoleE2eVerified": false
+  },
+  "backupRequiredPermission": "Account D1 Edit / API D1 Write; earlier Read instruction corrected using official Cloudflare guidance",
+  "ownerAudit": {
+    "existingGrantObservedWithoutHistoricalFabrication": true,
+    "newTransactionalGrantAuditConcurrentTest": "passed"
   }
 }

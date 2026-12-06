@@ -45,6 +45,11 @@ describe("staging private operations", () => {
       ]),
     );
   });
+  it("protects recovery downloads and rejects missing artifacts without arbitrary paths", async () => {
+    const url = "https://example.test/api/v1/ops/maintenance/backup/download";
+    expect((await SELF.fetch(url)).status).toBe(401);
+    expect((await SELF.fetch(url, { headers: { "x-yuristim-ops-token": key } })).status).toBe(404);
+  });
   it("verifies backup decryption/hash and rejects tampered chunks", async () => {
     const id = crypto.randomUUID(),
       prefix = `daily/synthetic/${id}`,

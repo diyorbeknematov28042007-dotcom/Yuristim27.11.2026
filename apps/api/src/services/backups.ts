@@ -22,7 +22,7 @@ export const createStagingBackup = async (env: AppBindings["Bindings"]): Promise
   if (env.APP_ENV !== "staging") return;
   if (!env.BACKUPS || !env.D1_BACKUP_TOKEN || !env.AUTH_ENCRYPTION_KEY) {
     await recordOperationalCheck(env.DB, "daily_backup", "blocked", {
-      reason: "backup_binding_or_read_token_missing",
+      reason: "backup_binding_or_export_token_missing",
     });
     return;
   }

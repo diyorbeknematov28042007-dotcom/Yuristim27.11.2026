@@ -1,4 +1,4 @@
-import { SELF } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import {
   generateTotpCode,
   toBase64Url,
@@ -116,6 +116,25 @@ describe("authentication security controls", () => {
       },
     });
     expect(blockedRotation.status).toBe(403);
+  });
+
+  it("records one transactional Owner bootstrap audit event across concurrent verified logins", async () => {
+    const sessions = await Promise.all([
+      createBotSession(SELF, "900000001"),
+      createBotSession(SELF, "900000001"),
+    ]);
+    expect(sessions[0].accountId).toBe(sessions[1].accountId);
+    const rows = await env.DB.prepare(
+      "SELECT metadata_json,request_id FROM audit_events WHERE action='auth.role_bootstrap' AND entity_id=?1",
+    )
+      .bind(sessions[0].accountId)
+      .all<{ metadata_json: string; request_id: string }>();
+    expect(rows.results).toHaveLength(1);
+    expect(JSON.parse(rows.results[0]!.metadata_json)).toMatchObject({
+      role: "owner",
+      source: "verified_telegram_owner_allowlist",
+    });
+    expect(rows.results[0]!.request_id.length).toBeGreaterThan(0);
   });
 
   it("verifies Telegram OIDC RS256 signature, audience, issuer and nonce", async () => {
