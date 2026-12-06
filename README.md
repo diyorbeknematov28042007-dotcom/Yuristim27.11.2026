@@ -1072,3 +1072,34 @@ New commands: `pnpm frontend:dev`, `frontend:build`, `frontend:preview`, `fronte
 The manual `deploy-frontend-staging.yml` workflow accepts only a full SHA proven to belong to `development/stage-12-frontend`, uses the existing GitHub `staging` environment and deploys only `yuristim-frontend-v3-staging`. It does not apply D1 migrations or redeploy the API Worker. Production deployment is absent. Final commit/PR, staging deployment URL and exact final test counts are recorded after the deploy candidate is committed and verified.
 
 Stage 13 Telegram Bot Development must not begin, and this branch must not merge, until Owner review approves the Stage 12 Draft PR.
+
+### 23.6 Continuation verification — 06.12.2026
+
+The Stage 12 continuation connects additional product workflows to existing V3 endpoints without introducing production fixtures or frontend-owned legal formulas:
+
+- Yuristim AI supports document creation plus conversation rename, archive and delete. Pin remains explicitly unavailable because the current conversation contract has no pin mutation.
+- Interactive Services exposes account-isolated calculation history and reminder create/delete workflows. Reminder delivery is still labelled unavailable until the notification adapter exists.
+- Legal Research allows real project creation even while AI execution is capability-blocked, preserving the projects/library read-management boundary.
+- Lawyer discovery supports real favorites, audited telephone/Telegram contact, deterministic recommendations and professional registration. Verification-document upload remains blocked by the existing private-storage prerequisite.
+- Profile and security support session revocation, AI memory deletion and the existing account-deletion request flow. Export and irreversible background deletion retain their backend capability warnings.
+
+Final local verification for the current continuation candidate:
+
+| Check | Result |
+| --- | ---: |
+| `pnpm format:check` | passed |
+| ESLint with a 4 GB local Node heap | passed |
+| `pnpm typecheck` | passed |
+| `pnpm test:api` | passed: 119 tests |
+| `pnpm test:design` | passed: 15 tests |
+| `pnpm test:frontend` | passed: 9 tests |
+| `pnpm test:workflow` | passed: 5 tests |
+| `pnpm build` | passed: API dry run, Design Preview and frontend production build |
+| `pnpm security:secrets` | passed: no known secret pattern in 243 tracked files |
+| production dependency audit | passed: no known vulnerability |
+
+Branch `development/stage-12-frontend` is represented by Draft PR [#10](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/pull/10). The isolated staging target is <https://yuristim-frontend-v3-staging.diyorbeknematov28042007.workers.dev>, but it is **not a usable preview yet**: the existing Worker has no static assets and returns Cloudflare's not-found page. The required GitHub `staging` environment values `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are absent, so no remote write was attempted. The deployment workflow remains manual, full-SHA validated and limited to the isolated V3 frontend Worker. Legacy and production Cloudflare resources were not modified.
+
+Mobile and desktop screenshots therefore remain blocked rather than being fabricated from development fixtures. Local browser verification was also unavailable because the installed Chromium wrapper has no executable and the browser download endpoint was inaccessible from the execution environment. Screenshots and authenticated real-device E2E must be completed after the isolated staging assets and real Telegram credentials are available.
+
+Stage 13 has not started. Draft PR #10 must remain unmerged until Owner approval.

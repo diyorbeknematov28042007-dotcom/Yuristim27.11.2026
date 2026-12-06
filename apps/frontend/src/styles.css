@@ -579,6 +579,31 @@ a {
 .limitation {
   color: var(--yr-color-warning);
 }
+.success-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--yr-color-success);
+  font-size: 0.875rem;
+}
+.compact-list {
+  max-height: min(52vh, 480px);
+  overflow-y: auto;
+}
+.history-result-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.reminder-form-card {
+  display: grid;
+  gap: 1rem;
+}
+.reminder-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.65fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+}
 
 .profile-grid-main {
   display: grid;
@@ -711,6 +736,9 @@ a {
     grid-column: 2;
   }
   .result-view dl {
+    grid-template-columns: 1fr;
+  }
+  .reminder-form-grid {
     grid-template-columns: 1fr;
   }
 }

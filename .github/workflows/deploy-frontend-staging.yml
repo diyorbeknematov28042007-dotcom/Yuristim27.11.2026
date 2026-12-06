@@ -1,9 +1,6 @@
 name: Deploy frontend staging
 
 on:
-  push:
-    branches:
-      - development/stage-12-frontend
   workflow_dispatch:
     inputs:
       commit_sha:
@@ -34,7 +31,7 @@ jobs:
       - name: Validate commit and Stage 12 branch history
         id: authorize
         env:
-          DEPLOY_COMMIT_SHA: ${{ inputs.commit_sha || github.sha }}
+          DEPLOY_COMMIT_SHA: ${{ inputs.commit_sha }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/validate-frontend-deployment-ref.mjs
 

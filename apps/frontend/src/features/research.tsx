@@ -1,5 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
-import { Button, Card, EmptyState, ErrorState, LoadingIndicator, Tabs } from "@yuristim/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  LoadingIndicator,
+  Modal,
+  Tabs,
+  Textarea,
+} from "@yuristim/ui";
 import {
   BookOpen,
   FileSearch,
@@ -12,6 +22,7 @@ import {
   Quote,
   SearchCheck,
 } from "lucide-react";
+import { useState } from "react";
 import { SectionHeader } from "../components/shell";
 import { apiRequest, errorMessage } from "../lib/api";
 
@@ -67,6 +78,10 @@ const ModeCard = ({
 );
 
 export const ResearchPage = () => {
+  const client = useQueryClient();
+  const [projectOpen, setProjectOpen] = useState(false);
+  const [projectTitle, setProjectTitle] = useState("");
+  const [projectDescription, setProjectDescription] = useState("");
   const capabilities = useQuery({
     queryKey: ["research-capabilities"],
     queryFn: () => apiRequest<Capabilities>("/api/v1/research/capabilities"),
@@ -74,6 +89,23 @@ export const ResearchPage = () => {
   const projects = useQuery({
     queryKey: ["research-projects"],
     queryFn: () => apiRequest<{ projects: ResearchProject[] }>("/api/v1/research/projects"),
+  });
+  const createProject = useMutation({
+    mutationFn: () =>
+      apiRequest<ResearchProject>("/api/v1/research/projects", {
+        method: "POST",
+        body: JSON.stringify({
+          title: projectTitle.trim(),
+          description: projectDescription.trim(),
+          locale: "uz",
+        }),
+      }),
+    onSuccess: async () => {
+      setProjectOpen(false);
+      setProjectTitle("");
+      setProjectDescription("");
+      await client.invalidateQueries({ queryKey: ["research-projects"] });
+    },
   });
   const executionBlocked = capabilities.data?.execution.available !== true;
   return (
@@ -83,9 +115,9 @@ export const ResearchPage = () => {
         description="Professional manba izlash, chuqur tahlil va akademik research workspace."
         icon={FlaskConical}
         action={
-          <Button disabled={executionBlocked}>
+          <Button onClick={() => setProjectOpen(true)}>
             <Plus className="size-4" />
-            Yangi izlanish
+            Yangi loyiha
           </Button>
         }
       />
@@ -191,6 +223,47 @@ export const ResearchPage = () => {
           },
         ]}
       />
+      <Modal
+        open={projectOpen}
+        onOpenChange={setProjectOpen}
+        title="Research loyihasi yaratish"
+        description="Loyiha va uning qaydlari izolyatsiyalangan workspace’da saqlanadi. AI execution bloklangan bo‘lsa ham workspace’dan foydalanish mumkin."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setProjectOpen(false)}>
+              Bekor qilish
+            </Button>
+            <Button
+              loading={createProject.isPending}
+              disabled={projectTitle.trim().length === 0}
+              onClick={() => createProject.mutate()}
+            >
+              Yaratish
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4">
+          <Input
+            label="Loyiha nomi"
+            value={projectTitle}
+            maxLength={200}
+            onChange={(event) => setProjectTitle(event.target.value)}
+          />
+          <Textarea
+            label="Tavsif"
+            value={projectDescription}
+            maxLength={4000}
+            onChange={(event) => setProjectDescription(event.target.value)}
+          />
+          {createProject.error === null ? null : (
+            <ErrorState
+              title={errorMessage(createProject.error).title}
+              description={errorMessage(createProject.error).detail}
+            />
+          )}
+        </div>
+      </Modal>
     </div>
   );
 };

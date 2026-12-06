@@ -7,17 +7,20 @@ import {
   ErrorState,
   Input,
   LoadingIndicator,
+  Modal,
   Switch,
+  Textarea,
   type YuristimModel,
 } from "@yuristim/ui";
 import {
   Archive,
   AudioLines,
   BookOpenCheck,
+  CheckCircle2,
   FilePenLine,
   Image,
   Mic,
-  MoreHorizontal,
+  Pencil,
   Pin,
   RotateCcw,
   Search,
@@ -138,6 +141,9 @@ export const AiPage = ({ model }: { model: YuristimModel }) => {
   const [streamText, setStreamText] = useState("");
   const [streamError, setStreamError] = useState<unknown>(null);
   const [streaming, setStreaming] = useState(false);
+  const [documentOpen, setDocumentOpen] = useState(false);
+  const [documentTitle, setDocumentTitle] = useState("");
+  const [documentContent, setDocumentContent] = useState("");
   const controller = useRef<AbortController | null>(null);
   const models = useQuery({
     queryKey: ["ai-models"],
@@ -169,6 +175,22 @@ export const AiPage = ({ model }: { model: YuristimModel }) => {
           memoryEnabled: temporary ? false : memory,
         }),
       }),
+  });
+  const createDocument = useMutation({
+    mutationFn: () =>
+      apiRequest<{ id: string; title: string }>("/api/v1/ai/documents/create", {
+        method: "POST",
+        body: JSON.stringify({
+          ...(conversationId === null ? {} : { conversationId }),
+          title: documentTitle.trim(),
+          content: documentContent.trim(),
+        }),
+      }),
+    onSuccess: () => {
+      setDocumentOpen(false);
+      setDocumentTitle("");
+      setDocumentContent("");
+    },
   });
   const selected = models.data?.models.find((item) => item.name.toLowerCase() === model);
   const canSend =
@@ -255,7 +277,7 @@ export const AiPage = ({ model }: { model: YuristimModel }) => {
             description="Javoblar huquqiy asos va tasdiqlangan manba holati bilan ko‘rsatiladi. AI javobi yurist maslahatini almashtirmaydi."
             extra={
               <div className="quick-actions">
-                <Button variant="secondary">
+                <Button variant="secondary" onClick={() => setDocumentOpen(true)}>
                   <FilePenLine className="size-4" />
                   Hujjat yaratish
                 </Button>
@@ -348,18 +370,95 @@ export const AiPage = ({ model }: { model: YuristimModel }) => {
           onAttach={() => undefined}
         />
       </div>
+      <Modal
+        open={documentOpen}
+        onOpenChange={setDocumentOpen}
+        title="Huquqiy hujjat yaratish"
+        description="Matn serverda sizning hisobingizga bog‘langan hujjat sifatida saqlanadi. PDF/DOCX eksport private storage yoqilmaguncha mavjud emas."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDocumentOpen(false)}>
+              Bekor qilish
+            </Button>
+            <Button
+              loading={createDocument.isPending}
+              disabled={documentTitle.trim().length === 0 || documentContent.trim().length === 0}
+              onClick={() => createDocument.mutate()}
+            >
+              Saqlash
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4">
+          <Input
+            label="Hujjat nomi"
+            value={documentTitle}
+            maxLength={255}
+            onChange={(event) => setDocumentTitle(event.target.value)}
+          />
+          <Textarea
+            label="Hujjat matni"
+            value={documentContent}
+            maxLength={100_000}
+            onChange={(event) => setDocumentContent(event.target.value)}
+          />
+          {createDocument.error === null ? null : (
+            <ErrorState
+              title={errorMessage(createDocument.error).title}
+              description={errorMessage(createDocument.error).detail}
+            />
+          )}
+          {createDocument.isSuccess ? (
+            <p className="success-note" role="status">
+              <CheckCircle2 className="size-4" /> Hujjat saqlandi.
+            </p>
+          ) : null}
+        </div>
+      </Modal>
     </div>
   );
 };
 
 export const ConversationHistoryPage = () => {
+  const client = useQueryClient();
   const [query, setQuery] = useState("");
+  const [renameTarget, setRenameTarget] = useState<Conversation | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
+  const [nextTitle, setNextTitle] = useState("");
   const conversations = useQuery({
     queryKey: ["conversations", query],
     queryFn: () =>
       apiRequest<{ conversations: Conversation[] }>(
         `/api/v1/ai/conversations?limit=100${query ? `&q=${encodeURIComponent(query)}` : ""}`,
       ),
+  });
+  const rename = useMutation({
+    mutationFn: () =>
+      apiRequest<Conversation>(`/api/v1/ai/conversations/${renameTarget?.id ?? ""}`, {
+        method: "PATCH",
+        body: JSON.stringify({ title: nextTitle.trim() }),
+      }),
+    onSuccess: async () => {
+      setRenameTarget(null);
+      await client.invalidateQueries({ queryKey: ["conversations"] });
+    },
+  });
+  const archive = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<Conversation>(`/api/v1/ai/conversations/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "archived" }),
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["conversations"] }),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<void>(`/api/v1/ai/conversations/${id}`, { method: "DELETE" }),
+    onSuccess: async () => {
+      setDeleteTarget(null);
+      await client.invalidateQueries({ queryKey: ["conversations"] });
+    },
   });
   return (
     <div className="page-stack">
@@ -395,23 +494,103 @@ export const ConversationHistoryPage = () => {
                 </p>
               </div>
               <div className="row-actions">
-                <Button variant="ghost" size="icon" aria-label="Mahkamlash">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  disabled
+                  aria-label="Mahkamlash — backendda hali mavjud emas"
+                >
                   <Pin className="size-4" />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label="Arxivlash">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Qayta nomlash"
+                  onClick={() => {
+                    setRenameTarget(item);
+                    setNextTitle(item.title);
+                  }}
+                >
+                  <Pencil className="size-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Arxivlash"
+                  loading={archive.isPending && archive.variables === item.id}
+                  onClick={() => archive.mutate(item.id)}
+                >
                   <Archive className="size-4" />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label="O‘chirish">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="O‘chirish"
+                  onClick={() => setDeleteTarget(item)}
+                >
                   <Trash2 className="size-4" />
-                </Button>
-                <Button variant="ghost" size="icon" aria-label="Ko‘proq">
-                  <MoreHorizontal className="size-4" />
                 </Button>
               </div>
             </Card>
           ))}
         </div>
       )}
+      <Modal
+        open={renameTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRenameTarget(null);
+        }}
+        title="Suhbat nomini o‘zgartirish"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRenameTarget(null)}>
+              Bekor qilish
+            </Button>
+            <Button
+              loading={rename.isPending}
+              disabled={nextTitle.trim().length === 0}
+              onClick={() => rename.mutate()}
+            >
+              Saqlash
+            </Button>
+          </>
+        }
+      >
+        <Input
+          label="Suhbat nomi"
+          value={nextTitle}
+          maxLength={120}
+          onChange={(event) => setNextTitle(event.target.value)}
+        />
+      </Modal>
+      <Modal
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Suhbat o‘chirilsinmi?"
+        description={`“${deleteTarget?.title ?? "Suhbat"}” va uning xabarlari qayta tiklanmaydi.`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+              Bekor qilish
+            </Button>
+            <Button
+              variant="danger"
+              loading={remove.isPending}
+              onClick={() => {
+                if (deleteTarget !== null) remove.mutate(deleteTarget.id);
+              }}
+            >
+              O‘chirish
+            </Button>
+          </>
+        }
+      >
+        <p className="muted">
+          Temporary va oddiy suhbatlar uchun bir xil xavfsiz o‘chirish ishlaydi.
+        </p>
+      </Modal>
     </div>
   );
 };

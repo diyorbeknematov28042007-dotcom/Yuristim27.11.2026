@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button,
   Card,
@@ -6,6 +6,7 @@ import {
   ErrorState,
   Input,
   LoadingIndicator,
+  Modal,
   SearchField,
 } from "@yuristim/ui";
 import {
@@ -23,7 +24,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { SectionHeader } from "../components/shell";
-import { apiRequest, errorMessage } from "../lib/api";
+import { apiRequest, errorMessage, newIdempotencyKey } from "../lib/api";
 
 type Specialization = { code: string; name: string };
 type Lawyer = {
@@ -42,8 +43,20 @@ type Lawyer = {
 };
 
 export const LawyersPage = () => {
+  const client = useQueryClient();
   const [query, setQuery] = useState("");
   const [specialization, setSpecialization] = useState("");
+  const [issue, setIssue] = useState("");
+  const [registrationOpen, setRegistrationOpen] = useState(false);
+  const [registration, setRegistration] = useState({
+    professionalType: "lawyer" as "lawyer" | "advocate",
+    fullName: "",
+    professionalStatus: "",
+    experienceYears: "0",
+    regionCode: "",
+    primarySpecialization: "",
+    licenseNumber: "",
+  });
   const specializations = useQuery({
     queryKey: ["lawyer-specializations"],
     queryFn: () =>
@@ -58,6 +71,75 @@ export const LawyersPage = () => {
         `/api/v1/lawyers/directory?locale=uz&sort=relevance&limit=20${query ? `&q=${encodeURIComponent(query)}` : ""}${specialization ? `&specialization=${encodeURIComponent(specialization)}` : ""}`,
       ),
   });
+  const favorites = useQuery({
+    queryKey: ["lawyer-favorites"],
+    queryFn: () => apiRequest<{ profiles: Lawyer[] }>("/api/v1/lawyers/favorites?locale=uz"),
+  });
+  const favoriteIds = new Set(favorites.data?.profiles.map((profile) => profile.id) ?? []);
+  const favorite = useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
+      apiRequest<{ favorite: boolean }>(`/api/v1/lawyers/favorites/${id}`, {
+        method: active ? "DELETE" : "PUT",
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["lawyer-favorites"] }),
+  });
+  const contact = useMutation({
+    mutationFn: ({ lawyer, type }: { lawyer: Lawyer; type: "phone" | "telegram" }) =>
+      apiRequest<{ recorded: true }>(`/api/v1/lawyers/directory/${lawyer.id}/contact`, {
+        method: "POST",
+        idempotencyKey: newIdempotencyKey(),
+        body: JSON.stringify({ type }),
+      }).then(() => ({ lawyer, type })),
+    onSuccess: ({ lawyer, type }) => {
+      if (type === "phone" && lawyer.phone) window.location.assign(`tel:${lawyer.phone}`);
+      if (type === "telegram" && lawyer.telegramUsername)
+        window.open(`https://t.me/${lawyer.telegramUsername}`, "_blank", "noopener,noreferrer");
+    },
+  });
+  const register = useMutation({
+    mutationFn: () => {
+      const primary = registration.primarySpecialization;
+      return apiRequest("/api/v1/lawyers/professional/registration", {
+        method: "POST",
+        body: JSON.stringify({
+          professionalType: registration.professionalType,
+          fullName: registration.fullName.trim(),
+          professionalStatus: registration.professionalStatus.trim(),
+          experienceYears: Number(registration.experienceYears),
+          regionCode: registration.regionCode.trim(),
+          bioUz: "",
+          bioRu: "",
+          bioEn: "",
+          phone: null,
+          telegramUsername: null,
+          contactVisible: true,
+          remoteAvailable: false,
+          officeAddress: null,
+          priceNote: null,
+          education: [],
+          services: [],
+          certificates: [],
+          licenseNumber:
+            registration.professionalType === "advocate" ? registration.licenseNumber.trim() : null,
+          licenseIssuer: null,
+          specializations: [primary],
+          primarySpecialization: primary,
+          languages: ["uz"],
+        }),
+      });
+    },
+    onSuccess: () => setRegistrationOpen(false),
+  });
+  const recommend = useMutation({
+    mutationFn: () =>
+      apiRequest<{ profiles: Lawyer[]; matchedSpecializations: string[]; notice: string }>(
+        "/api/v1/lawyers/recommendations",
+        {
+          method: "POST",
+          body: JSON.stringify({ issue: issue.trim(), locale: "uz", limit: 5 }),
+        },
+      ),
+  });
   return (
     <div className="page-stack">
       <SectionHeader
@@ -65,7 +147,7 @@ export const LawyersPage = () => {
         description="Faqat amaldagi verifikatsiyadan o‘tgan professional profillar ko‘rsatiladi."
         icon={ShieldCheck}
         action={
-          <Button variant="secondary">
+          <Button variant="secondary" onClick={() => setRegistrationOpen(true)}>
             <UserRoundPlus className="size-4" />
             Professional sifatida ro‘yxatdan o‘tish
           </Button>
@@ -140,18 +222,33 @@ export const LawyersPage = () => {
             </div>
             <p>{lawyer.specializations.find((item) => item.primary)?.name ?? "Yo‘nalish"}</p>
             <div className="lawyer-actions">
-              <Button variant="secondary" size="sm">
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={favorite.isPending && favorite.variables?.id === lawyer.id}
+                onClick={() =>
+                  favorite.mutate({ id: lawyer.id, active: favoriteIds.has(lawyer.id) })
+                }
+              >
                 <Heart className="size-4" />
-                Sevimli
+                {favoriteIds.has(lawyer.id) ? "Saqlangan" : "Sevimli"}
               </Button>
               {lawyer.phone ? (
-                <Button size="sm">
+                <Button
+                  size="sm"
+                  loading={contact.isPending && contact.variables?.lawyer.id === lawyer.id}
+                  onClick={() => contact.mutate({ lawyer, type: "phone" })}
+                >
                   <Phone className="size-4" />
                   Telefon
                 </Button>
               ) : null}
               {lawyer.telegramUsername ? (
-                <Button size="sm">
+                <Button
+                  size="sm"
+                  loading={contact.isPending && contact.variables?.lawyer.id === lawyer.id}
+                  onClick={() => contact.mutate({ lawyer, type: "telegram" })}
+                >
                   <MessageCircle className="size-4" />
                   Telegram
                 </Button>
@@ -168,12 +265,158 @@ export const LawyersPage = () => {
             hozir bloklangan.
           </p>
         </div>
-        <Input placeholder="Huquqiy vaziyatni kamida 10 belgi bilan yozing" />
-        <Button>
+        <Input
+          placeholder="Huquqiy vaziyatni kamida 10 belgi bilan yozing"
+          value={issue}
+          maxLength={2000}
+          onChange={(event) => setIssue(event.target.value)}
+        />
+        <Button
+          loading={recommend.isPending}
+          disabled={issue.trim().length < 10}
+          onClick={() => recommend.mutate()}
+        >
           <Search className="size-4" />
           Mos yuristlarni topish
         </Button>
       </Card>
+      {recommend.error === null ? null : (
+        <ErrorState
+          title={errorMessage(recommend.error).title}
+          description={errorMessage(recommend.error).detail}
+        />
+      )}
+      {recommend.data ? (
+        <Card className="page-stack">
+          <div>
+            <h3>Tavsiya natijasi</h3>
+            <p className="muted">{recommend.data.notice}</p>
+          </div>
+          {recommend.data.profiles.length === 0 ? (
+            <p className="muted">Mos verifikatsiyalangan profil topilmadi.</p>
+          ) : (
+            <div className="card-list compact-list">
+              {recommend.data.profiles.map((profile) => (
+                <div key={profile.id} className="list-card">
+                  <strong>{profile.fullName}</strong>
+                  <span>{profile.professionalStatus}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      ) : null}
+      <Modal
+        open={registrationOpen}
+        onOpenChange={setRegistrationOpen}
+        title="Professional sifatida ro‘yxatdan o‘tish"
+        description="Profil arizasi saqlanadi. Verifikatsiya hujjatlarini yuklash private storage yoqilmaguncha bloklangan."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRegistrationOpen(false)}>
+              Bekor qilish
+            </Button>
+            <Button
+              loading={register.isPending}
+              disabled={
+                registration.fullName.trim().length < 2 ||
+                registration.professionalStatus.trim().length < 2 ||
+                registration.regionCode.trim().length < 2 ||
+                registration.primarySpecialization.length === 0 ||
+                (registration.professionalType === "advocate" &&
+                  registration.licenseNumber.trim().length === 0)
+              }
+              onClick={() => register.mutate()}
+            >
+              Arizani saqlash
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4">
+          <label className="select-field">
+            <span>Professional turi</span>
+            <select
+              value={registration.professionalType}
+              onChange={(event) =>
+                setRegistration((value) => ({
+                  ...value,
+                  professionalType: event.target.value as "lawyer" | "advocate",
+                }))
+              }
+            >
+              <option value="lawyer">Yurist</option>
+              <option value="advocate">Advokat</option>
+            </select>
+          </label>
+          <Input
+            label="To‘liq ism"
+            value={registration.fullName}
+            onChange={(event) =>
+              setRegistration((value) => ({ ...value, fullName: event.target.value }))
+            }
+          />
+          <Input
+            label="Professional maqom"
+            value={registration.professionalStatus}
+            placeholder="Masalan: mustaqil yurist"
+            onChange={(event) =>
+              setRegistration((value) => ({ ...value, professionalStatus: event.target.value }))
+            }
+          />
+          <Input
+            label="Tajriba (yil)"
+            type="number"
+            min={0}
+            max={80}
+            value={registration.experienceYears}
+            onChange={(event) =>
+              setRegistration((value) => ({ ...value, experienceYears: event.target.value }))
+            }
+          />
+          <Input
+            label="Hudud kodi yoki nomi"
+            value={registration.regionCode}
+            onChange={(event) =>
+              setRegistration((value) => ({ ...value, regionCode: event.target.value }))
+            }
+          />
+          <label className="select-field">
+            <span>Asosiy yo‘nalish</span>
+            <select
+              value={registration.primarySpecialization}
+              onChange={(event) =>
+                setRegistration((value) => ({
+                  ...value,
+                  primarySpecialization: event.target.value,
+                }))
+              }
+            >
+              <option value="">Tanlang</option>
+              {specializations.data?.specializations.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {registration.professionalType === "advocate" ? (
+            <Input
+              label="Advokat litsenziya raqami"
+              value={registration.licenseNumber}
+              onChange={(event) =>
+                setRegistration((value) => ({ ...value, licenseNumber: event.target.value }))
+              }
+            />
+          ) : null}
+          {register.error === null ? null : (
+            <ErrorState
+              title={errorMessage(register.error).title}
+              description={errorMessage(register.error).detail}
+            />
+          )}
+        </div>
+      </Modal>
     </div>
   );
 };

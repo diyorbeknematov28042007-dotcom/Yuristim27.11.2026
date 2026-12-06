@@ -3,7 +3,9 @@ import {
   Button,
   Card,
   ErrorState,
+  Input,
   LoadingIndicator,
+  Modal,
   SegmentedControl,
   Switch,
   useTheme,
@@ -50,6 +52,12 @@ type Session = {
   expiresAt: string;
   revokedAt: string | null;
 };
+type MemoryRecord = {
+  id: string;
+  scope: string;
+  content: string;
+  createdAt: string;
+};
 
 const formatCredits = (microcredits?: number): string =>
   microcredits === undefined
@@ -61,6 +69,10 @@ export const ProfilePage = ({ account }: { account: Account }) => {
   const navigate = useNavigate();
   const { mode, setMode } = useTheme();
   const [locale, setLocale] = useState<Locale>(account.settings.locale);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const [deletionOpen, setDeletionOpen] = useState(false);
+  const [deletionConfirmation, setDeletionConfirmation] = useState("");
   const balance = useQuery({
     queryKey: ["financial-balance"],
     queryFn: () => apiRequest<Balance>("/api/v1/financial/balance"),
@@ -78,6 +90,11 @@ export const ProfilePage = ({ account }: { account: Account }) => {
     queryFn: () =>
       apiRequest<{ sessions: Session[]; currentSessionId: string }>("/api/v1/account/sessions"),
   });
+  const memories = useQuery({
+    queryKey: ["ai-memory"],
+    enabled: memoryOpen,
+    queryFn: () => apiRequest<{ memories: MemoryRecord[] }>("/api/v1/ai/memory"),
+  });
   const update = useMutation({
     mutationFn: (input: Record<string, unknown>) =>
       apiRequest("/api/v1/account/profile", { method: "PATCH", body: JSON.stringify(input) }),
@@ -94,6 +111,26 @@ export const ProfilePage = ({ account }: { account: Account }) => {
   const requestExport = useMutation({
     mutationFn: () =>
       apiRequest<{ status: string; reason: string }>("/api/v1/account/export", { method: "POST" }),
+  });
+  const revokeSession = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<{ revoked: true }>(`/api/v1/account/sessions/${id}`, { method: "DELETE" }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["sessions"] }),
+  });
+  const removeMemory = useMutation({
+    mutationFn: (id: string) => apiRequest<void>(`/api/v1/ai/memory/${id}`, { method: "DELETE" }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["ai-memory"] }),
+  });
+  const requestDeletion = useMutation({
+    mutationFn: () =>
+      apiRequest<{ status: string; accountDisabled: boolean }>("/api/v1/account/deletion", {
+        method: "POST",
+        body: JSON.stringify({ confirmation: deletionConfirmation }),
+      }),
+    onSuccess: () => {
+      client.clear();
+      window.location.assign("/");
+    },
   });
   const total = balance.data?.availableMicrocredits;
   return (
@@ -173,7 +210,7 @@ export const ProfilePage = ({ account }: { account: Account }) => {
               title="Sessiyalar va qurilmalar"
               description={`${sessions.data?.sessions.length ?? 0} ta sessiya`}
             >
-              <Button variant="secondary" size="sm">
+              <Button variant="secondary" size="sm" onClick={() => setSessionsOpen(true)}>
                 Ko‘rish
               </Button>
             </SettingRow>
@@ -182,7 +219,7 @@ export const ProfilePage = ({ account }: { account: Account }) => {
               title="AI personalization va Memory"
               description="Rozilik asosida boshqariladi"
             >
-              <Button variant="secondary" size="sm">
+              <Button variant="secondary" size="sm" onClick={() => setMemoryOpen(true)}>
                 Boshqarish
               </Button>
             </SettingRow>
@@ -209,7 +246,7 @@ export const ProfilePage = ({ account }: { account: Account }) => {
               title="Hisobni o‘chirish"
               description="Qayta tasdiqlash va oqibatlarni ko‘rsatish talab qilinadi"
             >
-              <Button variant="danger" size="sm">
+              <Button variant="danger" size="sm" onClick={() => setDeletionOpen(true)}>
                 O‘chirish
               </Button>
             </SettingRow>
@@ -298,6 +335,122 @@ export const ProfilePage = ({ account }: { account: Account }) => {
           </Card>
         </aside>
       </div>
+      <Modal
+        open={sessionsOpen}
+        onOpenChange={setSessionsOpen}
+        title="Sessiyalar va qurilmalar"
+        description="Notanish yoki ishlatilmayotgan sessiyalarni bekor qiling. Joriy sessiya alohida belgilangan."
+      >
+        {sessions.isPending ? <LoadingIndicator /> : null}
+        {sessions.error !== null ? (
+          <ErrorState
+            title={errorMessage(sessions.error).title}
+            description={errorMessage(sessions.error).detail}
+          />
+        ) : null}
+        <div className="card-list compact-list">
+          {sessions.data?.sessions.map((session) => {
+            const current = session.id === sessions.data.currentSessionId;
+            return (
+              <Card key={session.id} className="list-card">
+                <div>
+                  <strong>{session.deviceName ?? session.platform}</strong>
+                  <p>{new Date(session.lastSeenAt).toLocaleString("uz-UZ")}</p>
+                </div>
+                <span className={`status-badge status-${current ? "available" : "active"}`}>
+                  {current ? "Joriy" : session.platform}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={current || session.revokedAt !== null}
+                  loading={revokeSession.isPending && revokeSession.variables === session.id}
+                  onClick={() => revokeSession.mutate(session.id)}
+                >
+                  Bekor qilish
+                </Button>
+              </Card>
+            );
+          })}
+        </div>
+      </Modal>
+      <Modal
+        open={memoryOpen}
+        onOpenChange={setMemoryOpen}
+        title="AI personalization va Memory"
+        description="Faqat sizning roziligingiz bilan saqlangan xotiralar. Har bir yozuvni alohida o‘chirish mumkin."
+      >
+        {memories.isPending ? <LoadingIndicator /> : null}
+        {memories.error !== null ? (
+          <ErrorState
+            title={errorMessage(memories.error).title}
+            description={errorMessage(memories.error).detail}
+          />
+        ) : null}
+        {memories.data?.memories.length === 0 ? (
+          <p className="muted">Saqlangan xotira yo‘q.</p>
+        ) : (
+          <div className="card-list compact-list">
+            {memories.data?.memories.map((memory) => (
+              <Card key={memory.id} className="list-card">
+                <div>
+                  <strong>{memory.scope}</strong>
+                  <p>{memory.content}</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Xotirani o‘chirish"
+                  loading={removeMemory.isPending && removeMemory.variables === memory.id}
+                  onClick={() => removeMemory.mutate(memory.id)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </Card>
+            ))}
+          </div>
+        )}
+      </Modal>
+      <Modal
+        open={deletionOpen}
+        onOpenChange={(open) => {
+          setDeletionOpen(open);
+          if (!open) setDeletionConfirmation("");
+        }}
+        title="Hisobni o‘chirishni so‘rash"
+        description="Bu amal hisobni darhol bloklaydi va barcha sessiyalarni bekor qiladi. Irreversible deletion worker hozir yoqilmagan, lekin hisobdan foydalanish to‘xtaydi."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeletionOpen(false)}>
+              Bekor qilish
+            </Button>
+            <Button
+              variant="danger"
+              loading={requestDeletion.isPending}
+              disabled={deletionConfirmation !== "DELETE"}
+              onClick={() => requestDeletion.mutate()}
+            >
+              Hisobni bloklash
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4">
+          <p className="muted">Tasdiqlash uchun DELETE deb yozing.</p>
+          <Input
+            label="Tasdiqlash"
+            value={deletionConfirmation}
+            autoComplete="off"
+            onChange={(event) => setDeletionConfirmation(event.target.value)}
+          />
+          {requestDeletion.error === null ? null : (
+            <ErrorState
+              title={errorMessage(requestDeletion.error).title}
+              description={errorMessage(requestDeletion.error).detail}
+            />
+          )}
+        </div>
+      </Modal>
     </div>
   );
 };
