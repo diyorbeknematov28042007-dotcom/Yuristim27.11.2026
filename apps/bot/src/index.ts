@@ -12,10 +12,12 @@ type Secrets = {
   TELEGRAM_API_BASE_URL?: string;
 };
 
-type GeneratedBotBindings = Pick<
-  Cloudflare.Env,
-  "APP_ENV" | "MINI_APP_URL" | "BOT_DEFAULT_MAX_CREDITS" | "API"
->;
+type GeneratedBotBindings = {
+  APP_ENV: string;
+  MINI_APP_URL: string;
+  BOT_DEFAULT_MAX_CREDITS: string;
+  API: Fetcher;
+};
 
 export type BotEnv = GeneratedBotBindings & Secrets;
 
