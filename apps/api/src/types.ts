@@ -6,6 +6,7 @@ export type AppSecrets = {
   TELEGRAM_OIDC_CLIENT_ID?: string;
   TELEGRAM_OIDC_CLIENT_SECRET?: string;
   TELEGRAM_OIDC_REDIRECT_URI?: string;
+  TELEGRAM_OIDC_REDIRECT_URIS?: string;
   BOT_ADAPTER_SECRET?: string;
   AUTH_ENCRYPTION_KEY?: string;
   OWNER_TELEGRAM_ID?: string;

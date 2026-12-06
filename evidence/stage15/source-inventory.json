@@ -1,0 +1,779 @@
+{
+  "scope": "lexical inventory; configuration error guards and HTML placeholders are not automatically missing functionality",
+  "matches": [
+    {
+      "file": "apps/admin/src/pages.tsx",
+      "line": 39,
+      "kind": "placeholder",
+      "excerpt": "placeholder=\"Ism, username yoki UUID\""
+    },
+    {
+      "file": "apps/admin/src/pages.tsx",
+      "line": 416,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "<Badge tone=\"warning\">Unavailable</Badge>"
+    },
+    {
+      "file": "apps/admin/src/pages.tsx",
+      "line": 422,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "<div className=\"admin-unavailable\">"
+    },
+    {
+      "file": "apps/admin/src/pages.tsx",
+      "line": 554,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "<Surface className=\"admin-unavailable\">"
+    },
+    {
+      "file": "apps/api/src/index.ts",
+      "line": 57,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/middleware/authentication.ts",
+      "line": 17,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/middleware/authentication.ts",
+      "line": 61,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/middleware/security.ts",
+      "line": 61,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/account.ts",
+      "line": 181,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "status: \"blocked_storage\","
+    },
+    {
+      "file": "apps/api/src/routes/account.ts",
+      "line": 187,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "status: \"blocked_storage\","
+    },
+    {
+      "file": "apps/api/src/routes/admin-panel.ts",
+      "line": 55,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/admin-panel.ts",
+      "line": 278,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "status: context.env.RESEARCH_FILES === undefined ? \"unavailable\" : \"available\","
+    },
+    {
+      "file": "apps/api/src/routes/admin-panel.ts",
+      "line": 287,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "status: context.env.RESEARCH_JOBS === undefined ? \"unavailable\" : \"available\","
+    },
+    {
+      "file": "apps/api/src/routes/admin-panel.ts",
+      "line": 293,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "{ id: \"vectorize\", label: \"Vectorize\", status: \"unavailable\", detail: \"No configured binding\" },"
+    },
+    {
+      "file": "apps/api/src/routes/admin-panel.ts",
+      "line": 294,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "{ id: \"workflows\", label: \"Workflows\", status: \"unavailable\", detail: \"No configured binding\" },"
+    },
+    {
+      "file": "apps/api/src/routes/admin-research.ts",
+      "line": 116,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"SERVICE_UNAVAILABLE\", \"Verified research pricing is unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/ai.ts",
+      "line": 291,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "{ key: \"document_analysis\", status: \"blocked_storage\" },"
+    },
+    {
+      "file": "apps/api/src/routes/ai.ts",
+      "line": 292,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "{ key: \"document_comparison\", status: \"blocked_storage\" },"
+    },
+    {
+      "file": "apps/api/src/routes/ai.ts",
+      "line": 299,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "backgroundExecution: \"blocked_queue_not_authorized\","
+    },
+    {
+      "file": "apps/api/src/routes/ai.ts",
+      "line": 309,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "\"Private file storage is unavailable because R2 is not enabled\","
+    },
+    {
+      "file": "apps/api/src/routes/ai.ts",
+      "line": 352,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "semanticSearch: \"blocked_vectorize_not_authorized\","
+    },
+    {
+      "file": "apps/api/src/routes/auth.ts",
+      "line": 79,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/bot.ts",
+      "line": 49,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/financial.ts",
+      "line": 44,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/interactive.ts",
+      "line": 66,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"FEATURE_DISABLED\", `Approved ${code} parameter is unavailable`);"
+    },
+    {
+      "file": "apps/api/src/routes/interactive.ts",
+      "line": 256,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "delivery: \"blocked_notification_adapter_not_configured\","
+    },
+    {
+      "file": "apps/api/src/routes/interactive.ts",
+      "line": 294,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "{ id, status: \"blocked_notification\", blocker: \"notification_adapter_not_configured\" },"
+    },
+    {
+      "file": "apps/api/src/routes/lawyers.ts",
+      "line": 317,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"FEATURE_DISABLED\", \"Private verification document storage is unavailable\", {"
+    },
+    {
+      "file": "apps/api/src/routes/research.ts",
+      "line": 423,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"SERVICE_UNAVAILABLE\", \"Verified research estimate is unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/research.ts",
+      "line": 532,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"FEATURE_DISABLED\", \"Private R2 research storage is unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/system.ts",
+      "line": 17,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/system.ts",
+      "line": 33,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/system.ts",
+      "line": 39,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "commit: config.GIT_COMMIT_SHA ?? \"unavailable\","
+    },
+    {
+      "file": "apps/api/src/routes/system.ts",
+      "line": 48,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/system.ts",
+      "line": 85,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/routes/system.ts",
+      "line": 116,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "? \"coming_soon\""
+    },
+    {
+      "file": "apps/api/src/routes/system.ts",
+      "line": 137,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "status: flags.document_uploads ? \"coming_soon\" : \"disabled\","
+    },
+    {
+      "file": "apps/api/src/routes/system.ts",
+      "line": 142,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "status: flags.real_payments ? \"coming_soon\" : \"disabled\","
+    },
+    {
+      "file": "apps/api/src/services/ai.ts",
+      "line": 24,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/ai.ts",
+      "line": 56,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/auth.ts",
+      "line": 24,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/auth.ts",
+      "line": 45,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "const rateLimitKey = keyMaterial ?? context.req.header(\"cf-connecting-ip\") ?? \"unavailable\";"
+    },
+    {
+      "file": "apps/api/src/services/auth.ts",
+      "line": 81,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/auth.ts",
+      "line": 210,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"SERVICE_UNAVAILABLE\", \"Session configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/financial.ts",
+      "line": 8,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/interactive.ts",
+      "line": 11,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/interactive.ts",
+      "line": 20,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/lawyer.ts",
+      "line": 17,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/lawyer.ts",
+      "line": 32,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/legal.ts",
+      "line": 12,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/legal.ts",
+      "line": 21,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/src/services/openapi.ts",
+      "line": 63,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "\"503\": errorResponse(\"A dependency is unavailable\"),"
+    },
+    {
+      "file": "apps/api/src/services/openapi.ts",
+      "line": 144,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "\"503\": errorResponse(\"Telegram credential is unavailable\"),"
+    },
+    {
+      "file": "apps/api/src/services/openapi.ts",
+      "line": 153,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "\"503\": errorResponse(\"OIDC configuration is unavailable\"),"
+    },
+    {
+      "file": "apps/api/src/services/openapi.ts",
+      "line": 365,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "\"503\": errorResponse(\"Provider, pricing or usage unavailable\"),"
+    },
+    {
+      "file": "apps/api/src/services/openapi.ts",
+      "line": 382,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "\"503\": errorResponse(\"Provider or pricing unavailable\"),"
+    },
+    {
+      "file": "apps/api/src/services/openapi.ts",
+      "line": 405,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "responses: { \"403\": errorResponse(\"Private R2 storage is unavailable\") },"
+    },
+    {
+      "file": "apps/api/src/services/openapi.ts",
+      "line": 567,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "responses: { \"403\": errorResponse(\"Private R2 storage is unavailable\") },"
+    },
+    {
+      "file": "apps/api/src/services/openapi.ts",
+      "line": 774,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "\"503\": errorResponse(\"OpenAI, pricing or durable execution unavailable\"),"
+    },
+    {
+      "file": "apps/api/src/services/openapi.ts",
+      "line": 830,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "responses: { \"403\": errorResponse(\"Private R2 storage unavailable\") },"
+    },
+    {
+      "file": "apps/api/src/services/research.ts",
+      "line": 16,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (config === undefined) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Configuration unavailable\");"
+    },
+    {
+      "file": "apps/api/vitest.config.ts",
+      "line": 16,
+      "kind": "development_fixture",
+      "excerpt": "TELEGRAM_BOT_TOKEN: \"synthetic-telegram-bot-token-for-tests-only\","
+    },
+    {
+      "file": "apps/api/vitest.config.ts",
+      "line": 17,
+      "kind": "development_fixture",
+      "excerpt": "BOT_ADAPTER_SECRET: \"synthetic-bot-adapter-secret-for-tests-only\","
+    },
+    {
+      "file": "apps/api/vitest.config.ts",
+      "line": 20,
+      "kind": "development_fixture",
+      "excerpt": "TELEGRAM_OIDC_CLIENT_ID: \"synthetic-oidc-client\","
+    },
+    {
+      "file": "apps/api/vitest.config.ts",
+      "line": 21,
+      "kind": "development_fixture",
+      "excerpt": "TELEGRAM_OIDC_CLIENT_SECRET: \"synthetic-oidc-secret\","
+    },
+    {
+      "file": "apps/api/vitest.config.ts",
+      "line": 23,
+      "kind": "development_fixture",
+      "excerpt": "GEMINI_API_KEY: \"synthetic-gemini-api-key-for-tests-only\","
+    },
+    {
+      "file": "apps/api/vitest.config.ts",
+      "line": 25,
+      "kind": "development_fixture",
+      "excerpt": "AI_OPS_PROBE_TOKEN: \"synthetic-ops-probe-token-that-is-long-enough\","
+    },
+    {
+      "file": "apps/api/worker-configuration.d.ts",
+      "line": 14,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "GIT_COMMIT_SHA: \"unavailable\";"
+    },
+    {
+      "file": "apps/api/wrangler.jsonc",
+      "line": 19,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "\"GIT_COMMIT_SHA\": \"unavailable\","
+    },
+    {
+      "file": "apps/bot/src/api.ts",
+      "line": 44,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new BackendError(\"UNAVAILABLE\", 503, \"Bot adapter secret unavailable\");"
+    },
+    {
+      "file": "apps/bot/src/handlers.ts",
+      "line": 218,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new BackendError(\"SERVICE_UNAVAILABLE\", response.status, \"AI stream unavailable\");"
+    },
+    {
+      "file": "apps/bot/src/handlers.ts",
+      "line": 301,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": ": \"service unavailable\";"
+    },
+    {
+      "file": "apps/bot/src/handlers.ts",
+      "line": 304,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "text(context.state.locale, \"unavailable\", { reason }),"
+    },
+    {
+      "file": "apps/bot/src/handlers.ts",
+      "line": 316,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new BackendError(\"AI_PREREQUISITES_UNAVAILABLE\", 503, \"AI unavailable\");"
+    },
+    {
+      "file": "apps/bot/src/handlers.ts",
+      "line": 320,
+      "kind": "placeholder",
+      "excerpt": "const placeholder = await context.telegram.sendMessage("
+    },
+    {
+      "file": "apps/bot/src/handlers.ts",
+      "line": 334,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new BackendError(\"SERVICE_UNAVAILABLE\", response.status, \"AI stream unavailable\");"
+    },
+    {
+      "file": "apps/bot/src/handlers.ts",
+      "line": 340,
+      "kind": "placeholder",
+      "excerpt": "placeholder.message_id,"
+    },
+    {
+      "file": "apps/bot/src/handlers.ts",
+      "line": 360,
+      "kind": "placeholder",
+      "excerpt": "placeholder.message_id,"
+    },
+    {
+      "file": "apps/design-preview/src/catalog.tsx",
+      "line": 265,
+      "kind": "placeholder",
+      "excerpt": "placeholder=\"Sizni kim deb chaqirsak bo‘ladi?\""
+    },
+    {
+      "file": "apps/design-preview/src/catalog.tsx",
+      "line": 274,
+      "kind": "placeholder",
+      "excerpt": "<Textarea label=\"Izoh\" placeholder=\"Batafsil yozing…\" />"
+    },
+    {
+      "file": "apps/design-preview/src/catalog.tsx",
+      "line": 278,
+      "kind": "placeholder",
+      "excerpt": "placeholder=\"Qidirish…\""
+    },
+    {
+      "file": "apps/design-preview/src/catalog.tsx",
+      "line": 293,
+      "kind": "placeholder",
+      "excerpt": "placeholder={t(\"composer.placeholder\")}"
+    },
+    {
+      "file": "apps/frontend/src/components/shell.tsx",
+      "line": 238,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "{status === \"available\" ? \"Mavjud\" : status === \"coming_soon\" ? \"Tayyorlanmoqda\" : \"Bloklangan\"}"
+    },
+    {
+      "file": "apps/frontend/src/features/ai.tsx",
+      "line": 363,
+      "kind": "placeholder",
+      "excerpt": "placeholder=\"Huquqiy savolingizni yozing…\""
+    },
+    {
+      "file": "apps/frontend/src/features/ai.tsx",
+      "line": 474,
+      "kind": "placeholder",
+      "excerpt": "placeholder=\"Suhbat nomi…\""
+    },
+    {
+      "file": "apps/frontend/src/features/interactive.tsx",
+      "line": 386,
+      "kind": "placeholder",
+      "excerpt": "<div className=\"result-placeholder\">"
+    },
+    {
+      "file": "apps/frontend/src/features/lawyers.tsx",
+      "line": 159,
+      "kind": "placeholder",
+      "excerpt": "placeholder=\"Ism, xizmat yoki kalit so‘z\""
+    },
+    {
+      "file": "apps/frontend/src/features/lawyers.tsx",
+      "line": 269,
+      "kind": "placeholder",
+      "excerpt": "placeholder=\"Huquqiy vaziyatni kamida 10 belgi bilan yozing\""
+    },
+    {
+      "file": "apps/frontend/src/features/lawyers.tsx",
+      "line": 362,
+      "kind": "placeholder",
+      "excerpt": "placeholder=\"Masalan: mustaqil yurist\""
+    },
+    {
+      "file": "apps/frontend/src/features/profile.tsx",
+      "line": 230,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "requestExport.data?.status === \"blocked_storage\""
+    },
+    {
+      "file": "apps/frontend/src/lib/api.ts",
+      "line": 80,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "export type CapabilityStatus = \"available\" | \"coming_soon\" | \"disabled\";"
+    },
+    {
+      "file": "apps/frontend/src/lib/development-preview.ts",
+      "line": 8,
+      "kind": "development_fixture",
+      "excerpt": "import.meta.env.DEV && new URLSearchParams(window.location.search).get(\"preview\") === \"synthetic\";"
+    },
+    {
+      "file": "apps/frontend/src/lib/development-preview.ts",
+      "line": 41,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "{ id: \"yuristim-ai\", name: \"Yuristim AI\", status: \"coming_soon\" },"
+    },
+    {
+      "file": "apps/frontend/src/lib/development-preview.ts",
+      "line": 64,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "{ key: \"document_analysis\", status: \"blocked_storage\" },"
+    },
+    {
+      "file": "apps/frontend/src/lib/development-preview.ts",
+      "line": 67,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "backgroundExecution: \"blocked_queue_not_authorized\","
+    },
+    {
+      "file": "apps/frontend/src/lib/i18n.ts",
+      "line": 13,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "unavailable: \"Bu imkoniyat hozircha mavjud emas\","
+    },
+    {
+      "file": "apps/frontend/src/lib/i18n.ts",
+      "line": 25,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "unavailable: \"Эта возможность пока недоступна\","
+    },
+    {
+      "file": "apps/frontend/src/lib/i18n.ts",
+      "line": 37,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "unavailable: \"This capability is currently unavailable\","
+    },
+    {
+      "file": "packages/ai/src/index.ts",
+      "line": 36,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "return new AppError(\"SERVICE_UNAVAILABLE\", `${provider} provider is unavailable`);"
+    },
+    {
+      "file": "packages/bot/src/index.ts",
+      "line": 112,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "unavailable: \"Bu imkoniyat hozircha mavjud emas: {reason}\","
+    },
+    {
+      "file": "packages/bot/src/index.ts",
+      "line": 134,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "unavailable: \"Функция пока недоступна: {reason}\","
+    },
+    {
+      "file": "packages/bot/src/index.ts",
+      "line": 157,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "unavailable: \"This capability is currently unavailable: {reason}\","
+    },
+    {
+      "file": "packages/bot/src/index.ts",
+      "line": 158,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "fileUnavailable: \"File processing is unavailable until private storage is enabled.\","
+    },
+    {
+      "file": "packages/bot/src/index.ts",
+      "line": 159,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "voiceUnavailable: \"Voice messages are unavailable until a voice provider is approved.\","
+    },
+    {
+      "file": "packages/contracts/src/index.ts",
+      "line": 15,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "export type ServiceAvailability = \"available\" | \"coming_soon\" | \"disabled\";"
+    },
+    {
+      "file": "packages/database/src/account.ts",
+      "line": 665,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "status: \"pending\" | \"blocked_storage\";"
+    },
+    {
+      "file": "packages/database/src/admin.ts",
+      "line": 599,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "delivery: \"unavailable\" as const,"
+    },
+    {
+      "file": "packages/database/src/ai.ts",
+      "line": 68,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"SERVICE_UNAVAILABLE\", `${modelName} model is unavailable`);"
+    },
+    {
+      "file": "packages/database/src/ai.ts",
+      "line": 109,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (row === null) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Active AI prompt is unavailable\");"
+    },
+    {
+      "file": "packages/database/src/ai.ts",
+      "line": 674,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": ") VALUES (?1, ?2, ?3, ?4, 'text/plain', ?5, 'blocked_storage', ?6)`,"
+    },
+    {
+      "file": "packages/database/src/ai.ts",
+      "line": 705,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "status: \"blocked_storage\" as const,"
+    },
+    {
+      "file": "packages/database/src/financial.ts",
+      "line": 562,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "\"Verified currency conversion rate is unavailable\","
+    },
+    {
+      "file": "packages/database/src/index.ts",
+      "line": 84,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"SERVICE_UNAVAILABLE\", \"Database is unavailable\", { cause });"
+    },
+    {
+      "file": "packages/database/src/interactive.ts",
+      "line": 353,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": ") VALUES (?1, ?2, ?3, ?4, ?5, 'Asia/Tashkent', ?6, 'blocked_notification', ?7)`,"
+    },
+    {
+      "file": "packages/database/src/interactive.ts",
+      "line": 375,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "WHERE id = ?1 AND account_id = ?2 AND status IN ('scheduled', 'blocked_notification')`,"
+    },
+    {
+      "file": "packages/database/src/lawyer.ts",
+      "line": 754,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (value === null) throw new AppError(\"NOT_FOUND\", \"Requested contact is unavailable\");"
+    },
+    {
+      "file": "packages/database/src/legal.ts",
+      "line": 124,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"SERVICE_UNAVAILABLE\", \"Legal knowledge status unavailable\");"
+    },
+    {
+      "file": "packages/lawyer/src/index.ts",
+      "line": 118,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "aiReranking: \"blocked_provider_prerequisites\","
+    },
+    {
+      "file": "packages/research/src/index.ts",
+      "line": 529,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "aiExecution: \"blocked_openai_secret_and_verified_pricing_required\","
+    },
+    {
+      "file": "packages/research/src/index.ts",
+      "line": 530,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "backgroundExecution: \"blocked_queue_workflow_not_authorized\","
+    },
+    {
+      "file": "packages/research/src/index.ts",
+      "line": 532,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "semanticSearch: \"blocked_vectorize_unavailable\","
+    },
+    {
+      "file": "packages/security/src/oidc.ts",
+      "line": 162,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "if (!response.ok) throw new AppError(\"SERVICE_UNAVAILABLE\", \"Telegram keys unavailable\");"
+    },
+    {
+      "file": "packages/security/src/telegram.ts",
+      "line": 66,
+      "kind": "capability_or_configuration_guard",
+      "excerpt": "throw new AppError(\"SERVICE_UNAVAILABLE\", \"Telegram auth unavailable\");"
+    },
+    {
+      "file": "packages/ui/src/components/composer.tsx",
+      "line": 59,
+      "kind": "placeholder",
+      "excerpt": "className=\"max-h-40 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-6 text-[var(--yr-color-foreground)] outline-none placeholder:text-[var(--yr-color-muted"
+    },
+    {
+      "file": "packages/ui/src/components/localization.tsx",
+      "line": 30,
+      "kind": "placeholder",
+      "excerpt": "\"composer.placeholder\": \"Huquqiy savolingizni yozing…\","
+    },
+    {
+      "file": "packages/ui/src/components/localization.tsx",
+      "line": 68,
+      "kind": "placeholder",
+      "excerpt": "\"composer.placeholder\": \"Введите юридический вопрос…\","
+    },
+    {
+      "file": "packages/ui/src/components/localization.tsx",
+      "line": 103,
+      "kind": "placeholder",
+      "excerpt": "\"composer.placeholder\": \"Type your legal question…\","
+    },
+    {
+      "file": "packages/ui/src/components/primitives.tsx",
+      "line": 136,
+      "kind": "placeholder",
+      "excerpt": "\"h-11 w-full rounded-[var(--yr-radius-md)] border bg-[var(--yr-color-elevated)] px-3 text-base text-[var(--yr-color-foreground)] outline-none placeholder:text-[var(--yr-color-muted"
+    },
+    {
+      "file": "packages/ui/src/components/primitives.tsx",
+      "line": 171,
+      "kind": "placeholder",
+      "excerpt": "\"min-h-28 w-full resize-y rounded-[var(--yr-radius-md)] border bg-[var(--yr-color-elevated)] p-3 text-base text-[var(--yr-color-foreground)] outline-none placeholder:text-[var(--yr"
+    }
+  ]
+}

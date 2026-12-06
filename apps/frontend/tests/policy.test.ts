@@ -13,8 +13,7 @@ describe("frontend policy boundaries", () => {
 
   it("keeps the browser on same-origin API and proxies through a service binding", () => {
     expect(worker).toContain('url.pathname.startsWith("/api/")');
-    expect(worker).toContain('headers.delete("origin")');
-    expect(worker).toContain("env.API.fetch(new Request(request, { headers }))");
+    expect(worker).toContain("proxyBrowserApi(request, env.API)");
     expect(worker).not.toMatch(/api[_-]?key|secret/i);
   });
 });

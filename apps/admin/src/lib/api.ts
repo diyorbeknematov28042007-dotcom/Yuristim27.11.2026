@@ -168,7 +168,10 @@ export const adminApi = {
     }),
   generic: <T>(path: string) => apiRequest<T>(path),
   webLoginStart: () =>
-    apiRequest<{ authorizationUrl: string }>("/api/v1/auth/web/start", { method: "POST" }),
+    apiRequest<{ authorizationUrl: string }>("/api/v1/auth/web/start", {
+      method: "POST",
+      body: JSON.stringify({ redirectUri: `${window.location.origin}/auth/callback` }),
+    }),
   webLoginComplete: (code: string, state: string) =>
     apiRequest("/api/v1/auth/web/callback", {
       method: "POST",

@@ -9,7 +9,7 @@ import {
   yuristimStickerAssets,
 } from "@yuristim/ui";
 import { Send } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ApiError, errorMessage, frontendApi, type Account } from "../lib/api";
 import { isMiniApp, miniAppInitData } from "../lib/telegram";
@@ -66,7 +66,10 @@ const Callback = () => {
   const location = useLocation();
   const client = useQueryClient();
   const [failure, setFailure] = useState<unknown>(null);
+  const started = useRef(false);
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     const query = new URLSearchParams(location.search);
     const code = query.get("code");
     const state = query.get("state");
@@ -108,7 +111,10 @@ const Callback = () => {
 
 const MiniAppLogin = ({ onComplete }: { onComplete: () => void }) => {
   const [failure, setFailure] = useState<unknown>(null);
+  const started = useRef(false);
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     const initData = miniAppInitData();
     if (initData === null) return;
     void frontendApi.miniAppLogin(initData, "Telegram Mini App").then(onComplete).catch(setFailure);

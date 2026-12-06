@@ -205,8 +205,16 @@ adminPanelRoutes.patch("/users/:accountId/status", async (context) => {
 });
 
 adminPanelRoutes.delete("/users/:accountId/sessions/:sessionId", async (context) => {
-  requirePermission(context, "users:moderate");
+  const principal = requirePermission(context, "users:moderate");
   const accountId = validateInput(z.uuid(), context.req.param("accountId"));
+  const profile = await repositoryFor(context).userProfile(accountId, false);
+  if (
+    profile.roles.includes("owner") ||
+    (profile.roles.some((role) => adminRoles.includes(role as (typeof adminRoles)[number])) &&
+      !principal.roles.includes("owner"))
+  ) {
+    throw new AppError("FORBIDDEN", "Administrator session is protected from delegated moderation");
+  }
   const sessionId = validateInput(z.uuid(), context.req.param("sessionId"));
   await repositoryFor(context).revokeSession(accountId, sessionId, "admin_revoked");
   await recordAction(context, {
@@ -342,6 +350,20 @@ adminPanelRoutes.patch("/settings/feature-flags/:key", async (context) => {
     z.object({ enabled: z.boolean(), reason: z.string().trim().min(8).max(256) }),
     await parseJsonBody(context.req.raw),
   );
+  if (
+    input.enabled &&
+    [
+      "real_payments",
+      "credit_purchases",
+      "pro_subscription_purchases",
+      "telegram_production_webhook",
+    ].includes(key)
+  ) {
+    throw new AppError(
+      "FEATURE_DISABLED",
+      "This capability requires a separately approved release",
+    );
+  }
   await repositoryFor(context).updateFeatureFlag(key, input.enabled);
   await recordAction(context, {
     action: "feature_flag_changed",

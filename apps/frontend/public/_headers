@@ -1,0 +1,7 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-JUROk+8ZWTf2xocrAsdXLTIib2F+8QH02TpWK9RVX7Q=' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org https://t.me
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=15552000
+  Cache-Control: no-store
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()

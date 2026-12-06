@@ -120,6 +120,7 @@ describe("D1 foundation migrations", () => {
       "0017_seed_interactive_foundation.sql",
       "0018_telegram_bot.sql",
       "0019_admin_panel.sql",
+      "0020_integration_security.sql",
     ]);
   });
 

@@ -99,6 +99,7 @@ export const prepareRun = async (
     content: string;
     maxMicrocredits: number;
     idempotencyKey: string;
+    requireStreaming?: boolean;
   },
 ): Promise<PreparedRun> => {
   assertSafeUserContent(input.content);
@@ -108,6 +109,9 @@ export const prepareRun = async (
   const conversation = await repository.conversation(principal.accountId, input.conversationId);
   const model = await repository.modelConfiguration(conversation.modelName);
   if (!model.enabled) throw new AppError("FEATURE_DISABLED", `${model.modelName} is disabled`);
+  if (input.requireStreaming === true && !model.streamingEnabled) {
+    throw new AppError("FEATURE_DISABLED", "Streaming is disabled");
+  }
   const prompt = await repository.activePrompt(model.modelName);
   // Constructing the adapter here makes a missing provider secret fail before any credit is reserved.
   providerFor(context, model.provider);
@@ -153,18 +157,37 @@ export const prepareRun = async (
     expiresAt: new Date(now.getTime() + 60 * 60 * 1_000).toISOString(),
     now: now.toISOString(),
   });
-  const run = await repository.createRequest({
-    accountId: principal.accountId,
-    conversationId: input.conversationId,
-    model,
-    prompt,
-    content: input.content,
-    contentHash: await sha256Hex(input.content),
-    idempotencyKey: input.idempotencyKey,
-    requestHash,
-    reservationId: reservation.id,
-    now: now.toISOString(),
-  });
+  let run: Awaited<ReturnType<D1AIRepository["createRequest"]>>;
+  try {
+    run = await repository.createRequest({
+      accountId: principal.accountId,
+      conversationId: input.conversationId,
+      model,
+      prompt,
+      content: input.content,
+      contentHash: await sha256Hex(input.content),
+      idempotencyKey: input.idempotencyKey,
+      requestHash,
+      reservationId: reservation.id,
+      now: now.toISOString(),
+    });
+  } catch (error) {
+    // Release only the reservation created by this attempt. A duplicate attempt
+    // must never cancel the original in-flight request's reserve.
+    if (reservation.created) {
+      await financial.cancelReservation({
+        reservationId: reservation.id,
+        accountId: principal.accountId,
+        idempotencyKey: `ai-prepare-failed:${reservation.id}`,
+        requestHash,
+        now: new Date().toISOString(),
+      });
+    }
+    if (error instanceof Error && /concurrent Pro task limit/u.test(error.message)) {
+      throw new AppError("RATE_LIMITED", "Concurrent Pro task limit reached");
+    }
+    throw error;
+  }
   if (!run.created) {
     throw new AppError("CONFLICT", `AI request already exists with status ${run.status}`);
   }
@@ -192,6 +215,7 @@ const providerSignal = (
   const controller = new AbortController();
   const onAbort = () => controller.abort(requestSignal.reason);
   requestSignal.addEventListener("abort", onAbort, { once: true });
+  if (requestSignal.aborted) onAbort();
   const timer = setTimeout(() => controller.abort(new Error("AI provider timeout")), timeoutMs);
   return {
     signal: controller.signal,
@@ -207,7 +231,7 @@ const settleCompleted = async (
   result: GenerationResult,
 ): Promise<{ messageId: string; chargedMicrocredits: number }> => {
   const actualUnits = result.inputUnits + result.outputUnits;
-  if (actualUnits <= 0) {
+  if (actualUnits <= 0 || result.text.trim().length === 0) {
     await run.repository.failRun({
       accountId: run.accountId,
       runId: run.runId,
@@ -317,8 +341,7 @@ export const executeStream = async (
     idempotencyKey: string;
   },
 ): Promise<Response> => {
-  const run = await prepareRun(context, input);
-  if (!run.model.streamingEnabled) throw new AppError("FEATURE_DISABLED", "Streaming is disabled");
+  const run = await prepareRun(context, { ...input, requireStreaming: true });
   const timeout = providerSignal(context.req.raw.signal, 25_000);
   let upstream: ReadableStream<Uint8Array>;
   try {
@@ -345,6 +368,7 @@ export const executeStream = async (
     let outputUnits = 0;
     let providerResponseId: string | null = null;
     let eventCount = 0;
+    let receivedBytes = 0;
     try {
       await writer.write(
         sseFrame("run", {
@@ -356,7 +380,12 @@ export const executeStream = async (
       while (true) {
         const next = await reader.read();
         if (next.done) break;
+        receivedBytes += next.value.byteLength;
+        if (receivedBytes > 2_000_000)
+          throw new AppError("PAYLOAD_TOO_LARGE", "AI stream is too large");
         buffer += decoder.decode(next.value, { stream: true });
+        if (buffer.length > 256_000)
+          throw new AppError("PAYLOAD_TOO_LARGE", "AI stream frame is too large");
         const frames = buffer.split(/\r?\n\r?\n/u);
         buffer = frames.pop() ?? "";
         for (const frame of frames) {
@@ -413,6 +442,7 @@ export const executeStream = async (
       }
     } finally {
       timeout.dispose();
+      await reader.cancel().catch(() => undefined);
       await writer.close().catch(() => undefined);
       reader.releaseLock();
     }

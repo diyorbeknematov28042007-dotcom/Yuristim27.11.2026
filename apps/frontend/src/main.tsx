@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LocaleProvider, ThemeProvider, YuristimMotionProvider } from "@yuristim/ui";
-import { StrictMode } from "react";
+import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./app";
-import { initializeTelegram, miniAppStartPath } from "./lib/telegram";
+import { initializeTelegram, miniAppStartPath, telegram } from "./lib/telegram";
 import "./styles.css";
 
 const root = document.querySelector<HTMLDivElement>("#root");
@@ -17,12 +17,24 @@ const queryClient = new QueryClient({
   },
 });
 
+const TelegramThemeProvider = ({ children }: { children: ReactNode }) => {
+  const [theme, setTheme] = useState(() => telegram()?.colorScheme ?? null);
+  useEffect(() => {
+    const app = telegram();
+    const changed = () => setTheme(app?.colorScheme ?? null);
+    app?.onEvent?.("themeChanged", changed);
+    return () => app?.offEvent?.("themeChanged", changed);
+  }, []);
+  return <ThemeProvider telegramTheme={theme}>{children}</ThemeProvider>;
+};
+
 const bootstrap = async (): Promise<void> => {
   if (import.meta.env.DEV) {
     const { installDevelopmentPreview } = await import("./lib/development-preview");
     installDevelopmentPreview();
   }
 
+  initializeTelegram();
   const startPath = miniAppStartPath();
   if (startPath !== null && window.location.pathname === "/") {
     window.history.replaceState(null, "", startPath);
@@ -30,7 +42,7 @@ const bootstrap = async (): Promise<void> => {
 
   createRoot(root).render(
     <StrictMode>
-      <ThemeProvider telegramTheme={initializeTelegram()}>
+      <TelegramThemeProvider>
         <LocaleProvider>
           <YuristimMotionProvider>
             <QueryClientProvider client={queryClient}>
@@ -40,7 +52,7 @@ const bootstrap = async (): Promise<void> => {
             </QueryClientProvider>
           </YuristimMotionProvider>
         </LocaleProvider>
-      </ThemeProvider>
+      </TelegramThemeProvider>
     </StrictMode>,
   );
 };

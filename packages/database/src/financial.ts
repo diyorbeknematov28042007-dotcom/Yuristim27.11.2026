@@ -2051,11 +2051,26 @@ export class D1FinancialRepository {
       () =>
         this.database
           .prepare(
-            `SELECT account_id, id AS bucket_id FROM credit_buckets
-            WHERE initial_microcredits <> available_microcredits + reserved_microcredits +
-              consumed_microcredits + expired_microcredits
-              OR available_microcredits < 0 OR reserved_microcredits < 0
-            LIMIT 100`,
+            `WITH ledger AS (
+               SELECT bucket_id, SUM(available_delta) AS available,
+                 SUM(reserved_delta) AS reserved, SUM(consumed_delta) AS consumed,
+                 SUM(expired_delta) AS expired
+               FROM financial_ledger_entries GROUP BY bucket_id
+             )
+             SELECT b.account_id, b.id AS bucket_id FROM credit_buckets b
+             LEFT JOIN ledger l ON l.bucket_id = b.id
+             WHERE b.initial_microcredits <> b.available_microcredits + b.reserved_microcredits +
+                 b.consumed_microcredits + b.expired_microcredits
+               OR b.available_microcredits <> COALESCE(l.available, 0)
+               OR b.reserved_microcredits <> COALESCE(l.reserved, 0)
+               OR b.consumed_microcredits <> COALESCE(l.consumed, 0)
+               OR b.expired_microcredits <> COALESCE(l.expired, 0)
+             UNION
+             SELECT l.account_id, l.bucket_id FROM financial_ledger_entries l
+             JOIN credit_buckets b ON b.id = l.bucket_id
+             JOIN financial_operations o ON o.id = l.operation_id
+             WHERE l.account_id <> b.account_id OR l.account_id <> o.account_id
+             LIMIT 100`,
           )
           .all<{ account_id: string; bucket_id: string }>(),
       this.policy,

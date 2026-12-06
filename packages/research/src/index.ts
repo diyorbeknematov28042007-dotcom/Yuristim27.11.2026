@@ -336,29 +336,45 @@ export class OpenAIResearchAdapter {
     const payload = await boundedJson<{
       id?: string;
       output_text?: string;
+      output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
       usage?: {
         input_tokens?: number;
         output_tokens?: number;
         output_tokens_details?: { reasoning_tokens?: number };
       };
     }>(response);
+    const outputText =
+      payload.output_text ??
+      (payload.output ?? [])
+        .filter((item) => item.type === "message")
+        .flatMap((item) => item.content ?? [])
+        .filter((part) => part.type === "output_text" && typeof part.text === "string")
+        .map((part) => part.text)
+        .join("");
     if (
-      payload.id === undefined ||
-      payload.output_text === undefined ||
+      typeof payload.id !== "string" ||
+      outputText.trim().length === 0 ||
       payload.usage === undefined
     ) {
       throw new Error("openai_usage_required");
     }
     const inputTokens = payload.usage.input_tokens;
     const outputTokens = payload.usage.output_tokens;
-    if (!Number.isSafeInteger(inputTokens) || !Number.isSafeInteger(outputTokens)) {
+    if (
+      typeof inputTokens !== "number" ||
+      typeof outputTokens !== "number" ||
+      !Number.isSafeInteger(inputTokens) ||
+      !Number.isSafeInteger(outputTokens) ||
+      inputTokens < 0 ||
+      outputTokens < 0
+    ) {
       throw new Error("openai_usage_required");
     }
     return {
       responseId: payload.id,
-      outputText: payload.output_text,
-      inputTokens: inputTokens as number,
-      outputTokens: outputTokens as number,
+      outputText,
+      inputTokens,
+      outputTokens,
       reasoningTokens: payload.usage.output_tokens_details?.reasoning_tokens ?? 0,
     };
   }

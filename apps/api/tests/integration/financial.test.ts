@@ -54,7 +54,7 @@ describe("Financial Core API", () => {
   });
 
   it("reserves, settles actual cost, returns unused credit and remains idempotent", async () => {
-    const { accessToken } = await createBotSession(SELF, "850000002");
+    const { accessToken, accountId } = await createBotSession(SELF, "850000002");
     const headers = { ...bearerHeaders(accessToken), "idempotency-key": "reserve-settle-001" };
     const reserveRequest = () =>
       SELF.fetch("https://example.test/api/v1/financial/reservations", {
@@ -82,8 +82,20 @@ describe("Financial Core API", () => {
         body: JSON.stringify({ actualUnits: 60 }),
       },
     );
-    expect(settle.status).toBe(200);
-    expect(await dataOf<{ actualMicrocredits: number }>(settle)).toMatchObject({
+    expect(settle.status).toBe(403);
+    const settled = await new D1FinancialRepository(env.DB, {
+      timeoutMs: 5000,
+      signal: new AbortController().signal,
+    }).settleReservation({
+      reservationId: firstData.reservation.id,
+      accountId,
+      actualUnits: 60,
+      consentToAdditionalCharge: false,
+      idempotencyKey: "service-settle-request-001",
+      requestHash: "a".repeat(64),
+      now: new Date().toISOString(),
+    });
+    expect(settled).toMatchObject({
       actualMicrocredits: 240 * MICROCREDITS_PER_CREDIT,
     });
     const balance = await SELF.fetch("https://example.test/api/v1/financial/balance", {
@@ -97,8 +109,8 @@ describe("Financial Core API", () => {
     });
   });
 
-  it("requires explicit consent for actual cost above the reservation", async () => {
-    const { accessToken } = await createBotSession(SELF, "850000010");
+  it("requires service-side consent for actual cost above the reservation", async () => {
+    const { accessToken, accountId } = await createBotSession(SELF, "850000010");
     const reserve = await SELF.fetch("https://example.test/api/v1/financial/reservations", {
       method: "POST",
       headers: { ...bearerHeaders(accessToken), "idempotency-key": "overage-reserve-01" },
@@ -109,18 +121,36 @@ describe("Financial Core API", () => {
       }),
     });
     const { reservation } = await dataOf<{ reservation: { id: string } }>(reserve);
-    const settle = (consentToAdditionalCharge: boolean) =>
-      SELF.fetch(`https://example.test/api/v1/financial/reservations/${reservation.id}/settle`, {
-        method: "POST",
-        headers: { ...bearerHeaders(accessToken), "idempotency-key": "overage-settle-01" },
-        body: JSON.stringify({ actualUnits: 150, consentToAdditionalCharge }),
-      });
-    expect((await settle(false)).status).toBe(409);
-    const approved = await settle(true);
-    expect(approved.status).toBe(200);
-    expect(await dataOf<{ actualMicrocredits: number }>(approved)).toMatchObject({
-      actualMicrocredits: 600 * MICROCREDITS_PER_CREDIT,
+    const repository = new D1FinancialRepository(env.DB, {
+      timeoutMs: 5000,
+      signal: new AbortController().signal,
     });
+    const settle = (consentToAdditionalCharge: boolean) =>
+      repository.settleReservation({
+        reservationId: reservation.id,
+        accountId,
+        actualUnits: 150,
+        consentToAdditionalCharge,
+        idempotencyKey: "overage-service-settle-01",
+        requestHash: "b".repeat(64),
+        now: new Date().toISOString(),
+      });
+    await expect(settle(false)).rejects.toThrow();
+    expect(await settle(true)).toMatchObject({ actualMicrocredits: 600 * MICROCREDITS_PER_CREDIT });
+    for (const action of ["settle", "cancel"]) {
+      expect(
+        (
+          await SELF.fetch(
+            `https://example.test/api/v1/financial/reservations/${reservation.id}/${action}`,
+            {
+              method: "POST",
+              headers: bearerHeaders(accessToken),
+              body: JSON.stringify({ actualUnits: 0 }),
+            },
+          )
+        ).status,
+      ).toBe(403);
+    }
   });
 
   it("keeps valid reservations across weekly expiry and never restores expired unused credit", async () => {

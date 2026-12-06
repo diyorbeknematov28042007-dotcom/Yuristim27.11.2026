@@ -1,6 +1,6 @@
 # Yuristim — Project Source
 
-> 06.12.2026 | Asosiy loyiha hujjati | Stage 03–13 Owner tomonidan tasdiqlangan; Stage 14 Admin Panel implementatsiyasi Owner ko‘rigida.
+> 06.12.2026 | Asosiy loyiha hujjati | Stage 03–14 Owner tomonidan tasdiqlangan; Stage 15 Integration & Testing bajarilmoqda.
 
 Yuristim — O‘zbekiston uchun AI yordamidagi huquqiy ekotizim: veb-sayt, Telegram Mini App va Telegram bot, alohida web Admin Panel. Ushbu README yagona loyiha spetsifikatsiyasi va qarorlar reyestri. Loyiha egasi yakuniy qarorlarni tasdiqlaydi. Quyidagi matn tasdiqlangan qarorlarning konspekti, to‘liq suhbat stenogrammasi emas. 10.02–10.16 faqat umumiy darajada tasdiqlangan; batafsil texnik yechimlar implementatsiyada tekshiriladi.
 
@@ -170,7 +170,7 @@ Har bir bosqich faqat uning bo‘limidagi real test va deployment dalillari doir
 - [x] Eight interactive services contractlari; tasdiqlanmagan yuridik registr/formulalar fail-closed va Stage 15 blokida.
 - [x] New shared web/Mini App frontend; real Telegram E2E, staging assets va final accessibility matrix Stage 15 blokida.
 - [x] Telegram bot integration — Stage 13 Owner tomonidan tasdiqlangan va PR #11 `main` branchga merge qilingan; real staging credentials va E2E Stage 15 blokida.
-- [ ] Admin Panel — Stage 14 implementatsiyasi `development/stage-14-admin-panel` branchida; Draft PR Owner ko‘rigida.
+- [x] Admin Panel — Stage 14 Owner tomonidan tasdiqlangan, PR #12 main branchga merge qilingan; ochiq integratsiyalar Stage 15 reyestrida.
 - [ ] Integration, security, accessibility, load and recovery tests.
 - [ ] Production release approval.
 
@@ -1254,3 +1254,108 @@ Branch `development/stage-14-admin-panel` is represented by Draft PR [#12](https
 6. Expand currently read-only domain cards into approved mutation workflows only where matching protected backend contracts and legal/operational policy exist; do not add frontend-only business rules or synthetic data.
 
 This Draft PR must not merge until Owner review. Stage 15 must not begin without explicit Owner approval. No production or paid-resource authorization is granted by this implementation.
+
+
+### Stage 14 — Owner acceptance (06.12.2026)
+
+Owner approved the partial Stage 14 Admin Panel implementation and explicitly authorized merging PR [#12](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/pull/12). Quality run `47663409420` passed for head `fd7ea4e6697c1a4362b7d764bd629d3a9a815a69`; PR #12 merged as `7ca6701590d171786883e6c511a70b71ec668bed`. Stage 14 is closed within its documented partial scope. Its six backlog groups in §25.5, all earlier blockers and unverified real integrations carry into Stage 15. Stage 15 is authorized; this does not authorize its PR merge, any paid-service activation, production deployment or Stage 16 execution.
+
+## 26. Development Stage 15 — Integration & Testing
+
+Status on 06.12.2026 (Asia/Tashkent): **IN PROGRESS / production NO-GO.** Owner authorized this staging integration/audit and PR #12 merge. Branch: `development/stage-15-integration-testing`. Stage 15 itself must remain a Draft PR until Owner approval; Stage 16 has not started. Sections 13–25 retain historical evidence; this section supersedes their stale environment/blocker assumptions. The original §10 schema-planning paragraph is historical: the current implementation has 20 ordered migrations.
+
+### 26.1 Audit scope and corrections
+
+All of README.md, the monorepo module/package/configuration boundaries, migrations 0001–0020, client adapters, API/service/repository boundaries, workflow policies and existing regression suites were examined. The lexical source inventory is reproducible with `pnpm audit:inventory`; `evidence/stage15/source-inventory.json` distinguishes unfinished markers, capability/configuration guards, development fixtures and UI placeholders. A matched error message is not automatically an unimplemented feature. No production fixture, fake account, fake payment or fake legal result was seeded remotely.
+
+| ID | Severity | Finding and resulting behavior | State |
+| --- | --- | --- | --- |
+| S15-01 | Critical | Authenticated users could submit actual usage or cancel an AI/research reservation through generic Financial API routes. `/financial/reservations/:id/settle` and `/cancel` now always reject session callers; owning server services settle/release via the repository. AI stop and Research cancellation retain their dedicated guarded APIs. | Fixed; HTTP rejection and internal settlement tests |
+| S15-02 | High | Parallel TOTP confirmations could both verify the same step before an unconditional update. TOTP consumption now uses a conditional atomic D1 update and requires one changed row. Rotation atomically clears every session's admin elevation. TOTP throttling is account-scoped so five administrators behind one IP do not consume a shared five-attempt allowance. | Fixed; concurrent replay/rotation regression |
+| S15-03 | High | Moderator session revocation lacked the administrator/Owner protection already present on status changes. Owner sessions and other administrators are protected from delegated moderation. | Fixed; Moderator → Owner denial regression |
+| S15-04 | High | Web/Admin proxies stripped Origin before validating the browser boundary. They now reject foreign/null origins and cross-site requests before invoking the Service Binding. Existing API CSRF/session authorization remains mandatory. | Fixed; both proxy surfaces use the same tested policy |
+| S15-05 | High | AI messages/runs/memory relied on service predicates for ownership, while Pro-task concurrency was not database-enforced. Migration 0020 rejects cross-account graph/reservation links and ownership reassignment; Pro tasks are capped atomically at Free 1 / active Pro 5. Financial ledger insertion also checks account consistency with bucket and operation. | Fixed; concurrent limit and cross-account DB tests |
+| S15-06 | High | Reconciliation checked only the bucket conservation equation, which SQL already constrains. It now compares all four snapshot components with append-only ledger sums and checks operation/bucket ownership. A balanced but ledger-divergent snapshot is detected. | Fixed; drift/restoration regression |
+| S15-07 | High | One OIDC redirect configuration could not correctly serve separate Web/Admin cookie origins. Start accepts only an exact configured redirect allowlist; the selected URI is encrypted into the one-time state challenge and reused at exchange. No arbitrary redirect is accepted. | Code fixed; real Telegram registration/login remains blocked |
+| S15-08 | Medium | StrictMode could submit one-time OIDC/Mini App exchanges twice; Admin callback also retained cached unauthenticated context. Each mount now exchanges once and Admin invalidates its context before navigation. | Fixed; synthetic Admin callback lifecycle test |
+| S15-09 | Medium | Telegram SDK was absent from product HTML; stable viewport/safe-area/theme changes were not wired. Official SDK is loaded; safe/content insets, stable height and theme changes are connected; fullscreen is capability/user-gesture guarded. Admin's theme bootstrap now uses the shared storage key. | Code fixed; real native Telegram device validation pending |
+| S15-10 | Medium | Static surfaces lacked explicit response policy. CSP with a hashed theme bootstrap, no-referrer/no-store, MIME protection, HSTS and Admin frame denial are supplied through native asset headers; frontend permits Telegram embedding. | Implemented; browser verification below |
+| S15-11 | Medium | AI preparation failures could leave a newly created reserve; disabled streaming was checked after reservation; already-aborted signals and unbounded SSE frames were mishandled. Preparation releases only a reserve created by that attempt; streaming checks precede reserve; cancellation/stream size/empty output are guarded. | Fixed; provider regressions retained; authenticated staging streaming still blocked |
+| S15-12 | High | Research raw REST parsing expected the SDK-only `output_text` convenience property. The adapter now collects `output_text` parts across `output` message items, excludes reasoning items and rejects empty output/negative usage. | Fixed; raw REST contract fixture regression; real OpenAI unavailable |
+| S15-13 | High | Default D1 SQL export failed on FTS5. A table-filtered export plus reconstruction of the rebuildable FTS index restored the actual staging snapshot successfully into disposable local SQLite. | Recovery method verified locally; durable daily backups and remote restore drill remain open |
+| S15-14 | Low | Remaining development dependency advisory GHSA-3924-r96c-gp9w affected minimatch 11.0.9. Compatible 11.0.10 is pinned; all dependency scopes are audited. | Fixed; final audit below |
+| S15-15 | High | Remote API was 0.11.0 with 17 migrations; frontend existed without assets; Admin and V3 bot Workers did not exist. | Staging remediation/evidence recorded below |
+
+No claim is made that this bounded review is a complete external penetration test or that no undiscovered vulnerability exists. Prompt-string guards are defense in depth; tenant authorization, absence of arbitrary provider tools, bounded parsing and secret exclusion are the effective trust boundaries.
+
+### 26.2 Consolidated backlog and readiness blockers
+
+These are software and operational gaps, not solely missing keys. They remain part of Stage 15; they are not silently deferred to an authorized Stage 16 implementation.
+
+| ID | Severity | Incomplete scope / accepted decisions | Required closure |
+| --- | --- | --- | --- |
+| B15-01 | High | Real Telegram Web/Mini App/bot/Admin identity, Owner bootstrap, all-role real-account E2E (№050–056) | Fresh staging bot + OIDC/client/Owner/encryption configuration; real login/session/onboarding/replay/TOTP/RBAC checks on all surfaces |
+| B15-02 | High | Actual API pricing (№018/034/075) | Current engine uses one total-token price snapshot; actual providers price input/output/cached/reasoning/tool dimensions differently. Implement/version component metering and reconcile invoice-grade usage before activating real AI prices. No aggregate guessed price was seeded |
+| B15-03 | High | Pro, document/OCR/voice and Lite production eligibility (№002–011/018) | Approved keys/model capabilities/privacy tier and real usage/stream/stop/regenerate tests; complete document analysis/export/OCR and all voice adapters, not just configuration |
+| B15-04 | High | Durable Research execution (№030–039) | There is a Queue producer/approval boundary but no deployed Queue consumer/Workflow executor. Implement discovery/planning/execution/checkpoints/retry/backoff/cancellation/settlement/citation audit and prove recovery; attaching a Queue alone is insufficient |
+| B15-05 | High | Private storage, professional evidence, exports and deletion (№007/008/020/023/054) | Approved R2 activation/private retention/malware and content validation/authorized downloads, export ZIP/JSON and irreversible deletion/anonymization worker with retention exceptions and restore effects |
+| B15-06 | High | Legal KB coverage and monitoring (№003/019/060) | Only 4 documents / 6 indexed records exist. Authorized source acquisition, complete reviewed text, effective-date/version parsing, raw evidence archive, quarantine, update detection and actual embedding/Vectorize indexing remain incomplete |
+| B15-07 | High | Legal calculators (№040–049) | State-duty/fine tables, verified holiday calendar, court directory and remaining inheritance/labor/deadline/jurisdiction rules are incomplete; unsupported results must stay blocked/review-required |
+| B15-08 | High | Reliability/security/operations (№061–065/090) | Durable daily backup retention, isolated remote restore drill, alert delivery/runbooks, Zero Trust policy, domain/TLS/DNS and authenticated load/CPU/memory/queue failure testing; targeted security testing is not an OWASP certification |
+| B15-09 | Medium | Notifications/support (№062/063) | Templates/tickets exist, but campaign/scheduled/user-reminder delivery, receipts, quiet hours, limits, support user intake and escalation adapters are incomplete |
+| B15-10 | Medium | Full client feature and locale parity (№021/028/033/053/067/084–088) | Full feature-level RU/EN, complete professional verification/reviews/complaints UI, Research report/editor flows, remaining read-only Admin mutations, history pin/share/rating and real device/screen-reader/browser matrix |
+| B15-11 | High | Legal/privacy/provenance approvals (№020/054/082) | Data localization/provider terms, retention/consent/export/deletion policy and asset provenance must be resolved before real personal data/public launch |
+| B15-12 | Low | Hosting/telemetry refinements | Inter font distribution, verified Cloudflare cost ingestion, performance budgets and measured bundle/route optimizations |
+
+Real payments, credit purchases, Pro purchases and production webhook activation remain disabled. Even Owner's generic feature-flag UI cannot activate those release-restricted flags. No model fallback, new identity provider, separate account database or frontend legal formula was added.
+
+### 26.3 Provider verification and legal-service verification
+
+Official references were opened on 06.12.2026; these are reference prices, not activated Yuristim tariffs:
+
+| Configured model | Official Standard USD / 1M tokens | Implication |
+| --- | --- | --- |
+| Lite: `gemini-3.8-flash` | Input 0.75; output including thinking 3.75 through 31.12.2026; published 01.01.2027 rates 1.50 / 7.50; cached input/storage/tools separate | Effective-dated component pricing and tier/privacy review required; free-tier content-use policy differs from paid tier |
+| Pro: `gpt-6.2-astra` | Input 8.00; output 40.00; cached input 0.40 under Standard short-context listing; speed/region/background/context terms can change costs | Raw Responses adapter uses `store:false`; reasoning consumes billed output. Research must retain the approved strongest model/effort without hidden downgrade |
+
+Sources: [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [Gemini model](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash), [OpenAI pricing](https://developers.openai.com/api/docs/pricing), [OpenAI model](https://developers.openai.com/api/docs/models/gpt-6.2-astra), [Responses text extraction](https://developers.openai.com/api/docs/guides/text). Keys, invoice tier, current account entitlements, Gemini connectivity and real OpenAI responses are not inferred from these pages. The existing Gemini secret is present; absence of approved pricing keeps user execution closed. OpenAI credentials are absent.
+
+| Service | Technical verification | Current legal boundary |
+| --- | --- | --- |
+| Aliment | Shares/minimum/indexation/debt unit and API regressions | Family Code 99/144; 1/4, 1/3, 1/2 and per-child 26.5% MHEKM foundation rechecked; court discretion remains explicit |
+| Davlat boji | Formula engine and fail-closed API tested | Full rate annex/exemptions/refunds not verified/imported; service stays blocked |
+| Mehnat | Wage/overtime/night/holiday/payroll-supplied totals tested | Labour Code 262–264 foundation rechecked (first two overtime hours ≥1.5, subsequent ≥2); unfavorable conditions/alternate rest/derived payroll branches need case-specific rules |
+| Protsessual muddatlar | Date arithmetic, rollover and historical rules tested | Civil Procedure Code 151–152 foundation reviewed; verified holiday/domain exceptions absent, professional review required |
+| Meros | Simple spouse/debt/equal/mandatory-share arithmetic tested | Civil Code 1142–1143 and notarial instruction 148 reviewed as source boundaries; complete heir queues/wills/representation/transmission absent |
+| Jarimalar | Versioned rate engine and fail-closed behavior tested | No verified current offence-rate registry; blocked |
+| Sudlovlilik | Approved civil/connected-claim foundation tested | Civil Procedure Code 26–27 source boundary reviewed; no exact court selection without territorial rules/catalog |
+| Ipoteka | Deterministic annuity/differential/prepayment tests | User-entered terms only; not a legal/bank offer or approval |
+
+Official legal sources: [Family Code](https://lex.uz/docs/-104720), [Labour Code](https://lex.uz/docs/-6257288), [Civil Procedure Code](https://lex.uz/docs/-3517337), [Civil Code II](https://lex.uz/docs/-180552), [Notarial instruction](https://lex.uz/docs/-4138215), [PF-115](https://lex.uz/docs/-8283656). PF-115 confirms BHM 440,000 UZS and MHEKM 1,360,000 UZS from 01.09.2026. Future-dated revisions must not be applied before their effective date. These bounded source comparisons do not certify the entire calculator suite or expand its legal scope. No unverified holiday/court/fine/state-duty record was seeded.
+
+### 26.4 Owner Action Center
+
+Do not paste secret values into chat, README, issue, PR, commit or logs. Use Cloudflare Worker **Settings → Variables and Secrets** and GitHub **Settings → Environments → staging → Secrets**. Confirm the exact V3 Worker name before each change. Report only completion/secret names, never values.
+
+| Action | What / why | Safe setup and acceptance |
+| --- | --- | --- |
+| OA-01: Fresh staging Telegram bot | Separate identity for Web/Mini App/bot integration; no production token reuse | Create via BotFather, rotate historically disclosed tokens. Set `TELEGRAM_BOT_TOKEN` on API and V3 bot; set bot `BOT_USERNAME`, independently generated `TELEGRAM_WEBHOOK_SECRET`; configure commands/menu/webhook only for `yuristim-bot-v3-staging` using existing guarded script. Verify getMe identifies the staging bot before setWebhook |
+| OA-02: Internal auth secrets | Session privacy, signed bot requests and Owner bootstrap | Generate 32-byte base64url `AUTH_ENCRYPTION_KEY` for API; independent long `BOT_ADAPTER_SECRET` matching API/bot; set verified numeric `OWNER_TELEGRAM_ID` on API. TOTP secret is created inside authenticated Admin and must never be committed |
+| OA-03: Telegram OIDC | Real Web and separate Admin callbacks | Register `https://yuristim-frontend-v3-staging.diyorbeknematov28042007.workers.dev/auth/callback` and `https://yuristim-admin-v3-staging.diyorbeknematov28042007.workers.dev/auth/callback`; set API `TELEGRAM_OIDC_CLIENT_ID`, `TELEGRAM_OIDC_CLIENT_SECRET`, and comma-separated exact `TELEGRAM_OIDC_REDIRECT_URIS`. State cookies remain host-only; verify both origins independently |
+| OA-04: Providers and costs | Pro/Research key, Lite connectivity, accurate cost basis | Set restricted project `OPENAI_API_KEY` on API; confirm existing Gemini key/tier/privacy terms and approved spend limits. Approve model IDs, reasoning, price components, FX and effective dates after B15-02 is implemented. Never publish an invented total-token price to make a probe pass |
+| OA-05: GitHub deployments | Reproducible protected CI/CD | Configure least-privilege `CLOUDFLARE_API_TOKEN` and account ID in GitHub staging environment; require reviewers and confirm protection settings. Connector permissions are not evidence that Actions secrets exist. Use the new full-SHA Stage 15 workflow; no automatic production deployment |
+| OA-06: Paid/optional infrastructure | R2, Vectorize, Queues/Workflows and Zero Trust are currently absent/disabled | Decide product, free/paid entitlement, limits, privacy and budget for each. No billing-dependent activation is authorized by this task. Provision only V3 staging resources after explicit approval and implement missing executors/retention before enabling flags; no temporary D1 binary-storage workaround |
+| OA-07: Domains/DNS/Access | Protected administrative staging and later release endpoints | Confirm owned zone/domain and allowed operator identities; enable/configure Access only after plan/terms review. Route only new V3 targets; require OIDC+TOTP underneath Access. Existing legacy resources and independent landing page remain outside scope |
+| OA-08: External sources/notifications/legal signoff | Authorized Lex.uz/Sud.uz acquisition, academic contact/quotas and alert delivery | Obtain source access/format policy, Unpaywall contact email, optional Semantic Scholar/OpenAlex credentials, notification destination and reviewed legal registries. Approve localization/retention/consent/assets and test operator accounts; no bulk scraping or live personal data before approval |
+
+### 26.5 Evidence, deployment and production gate
+
+Final verification, staging addresses, screenshots, measured timings and remaining gate results are recorded after the staging candidate is deployed. Until then the production decision remains **NO-GO**. A public liveness check or anonymous login screen is never a substitute for real Telegram-authenticated E2E, actual provider billing, native Mini App/Bot testing, authenticated Admin role tests or a durable recovery program.
+
+### 26.6 Stage 16 deployment plan (planning only)
+
+1. Close B15-01–B15-11 as applicable; rerun exact-SHA quality/security/migration/reconciliation/browser/native-device/load/restore gates and retain reviewed evidence. Require zero unresolved Critical/High security findings and all mandatory production gates passed.
+2. Obtain explicit Owner approval of the final Stage 15 PR and production release. Keep payments disabled unless separately authorized. Stage 16 cannot start through this README update alone.
+3. Prepare isolated production resources/secrets, legal-approved retention/localization, verified domains, monitoring/alerts and an encrypted recoverable backup. Record exact Worker versions, assets manifests, D1 bookmark and schema compatibility before release.
+4. Apply additive forward migrations, deploy a small controlled cohort and verify real auth, all primary services, financial reconciliation and legal provenance. Stop rollout on elevated auth/errors, ledger mismatch, incorrect legal output or provider spend breach.
+5. Roll code/assets back to a recorded compatible Worker version when safe. Code rollback does not restore D1 or cancel provider charges. Prefer tested forward repair for additive migrations; a database Time Travel restore requires an isolated restore drill, write freeze, declared data-loss interval, idempotency/queue replay review and explicit operational approval. Never delete the append-only financial/audit history to force a reconciliation pass.

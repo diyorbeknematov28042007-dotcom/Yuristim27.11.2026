@@ -1,6 +1,7 @@
 import {
   citationFromSource,
   CrossrefSourceAdapter,
+  OpenAIResearchAdapter,
   deduplicateResearchSources,
   exportBibliography,
   normalizeResearchTopic,
@@ -126,5 +127,46 @@ describe("Research domain", () => {
     expect(unique).toHaveLength(2);
     expect(exportBibliography(unique, "bibtex")).toContain("10.1000/test");
     expect(exportBibliography(unique, "ris")).toContain("TY  - JOUR");
+  });
+});
+
+describe("Research raw Responses API contract", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("extracts all REST output messages and excludes reasoning items without SDK convenience fields", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: "synthetic-research-response",
+              output: [
+                { type: "reasoning" },
+                { type: "message", content: [{ type: "output_text", text: "Verified " }] },
+                { type: "message", content: [{ type: "output_text", text: "report" }] },
+              ],
+              usage: {
+                input_tokens: 10,
+                output_tokens: 4,
+                output_tokens_details: { reasoning_tokens: 2 },
+              },
+            }),
+          ),
+        ),
+      ),
+    );
+    const result = await new OpenAIResearchAdapter("synthetic-research-api-key").execute({
+      model: "synthetic-reasoning-model",
+      instructions: "Synthetic",
+      prompt: "Synthetic",
+      reasoningEffort: "max",
+      signal: new AbortController().signal,
+    });
+    expect(result).toMatchObject({
+      outputText: "Verified report",
+      inputTokens: 10,
+      outputTokens: 4,
+      reasoningTokens: 2,
+    });
   });
 });

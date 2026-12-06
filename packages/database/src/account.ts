@@ -616,30 +616,36 @@ export class D1AccountRepository {
   ): Promise<void> {
     await runD1Operation(
       () =>
-        this.database
-          .prepare(
-            `INSERT INTO admin_totp_credentials (account_id, secret_ciphertext, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?3)
-             ON CONFLICT(account_id) DO UPDATE SET secret_ciphertext = excluded.secret_ciphertext,
-               confirmed_at = NULL, last_used_step = NULL, updated_at = excluded.updated_at`,
-          )
-          .bind(accountId, secretCiphertext, now)
-          .run(),
+        this.database.batch([
+          this.database
+            .prepare(
+              `INSERT INTO admin_totp_credentials (account_id, secret_ciphertext, created_at, updated_at)
+        VALUES (?1, ?2, ?3, ?3)
+        ON CONFLICT(account_id) DO UPDATE SET secret_ciphertext = excluded.secret_ciphertext,
+        confirmed_at = NULL, last_used_step = NULL, updated_at = excluded.updated_at`,
+            )
+            .bind(accountId, secretCiphertext, now),
+          this.database
+            .prepare("UPDATE auth_sessions SET admin_verified_at = NULL WHERE account_id = ?1")
+            .bind(accountId),
+        ]),
       this.policy,
     );
   }
 
   async confirmTotp(accountId: string, step: number, now: string): Promise<void> {
-    await runD1Operation(
+    const result = await runD1Operation(
       () =>
         this.database
           .prepare(
-            "UPDATE admin_totp_credentials SET confirmed_at = COALESCE(confirmed_at, ?1), last_used_step = ?2, updated_at = ?1 WHERE account_id = ?3",
+            "UPDATE admin_totp_credentials SET confirmed_at = COALESCE(confirmed_at, ?1), last_used_step = ?2, updated_at = ?1 WHERE account_id = ?3 AND (last_used_step IS NULL OR last_used_step < ?2)",
           )
           .bind(now, step, accountId)
           .run(),
       this.policy,
     );
+    if (result.meta.changes !== 1)
+      throw new AppError("UNAUTHORIZED", "Invalid or replayed TOTP code");
   }
 
   async markAdminSessionVerified(sessionId: string, now: string): Promise<void> {

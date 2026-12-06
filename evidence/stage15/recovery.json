@@ -1,0 +1,15 @@
+{
+  "source_sha256": "79e2019679ab2c106df5d9e91f0fd2179dfe4854bc0830d2488e69142a4c3163",
+  "integrity": "ok",
+  "foreign_key_violations": 0,
+  "counts": {
+    "accounts": 0,
+    "financial_ledger_entries": 0,
+    "legal_documents": 4,
+    "legal_provisions": 6,
+    "legal_provisions_fts": 6,
+    "d1_migrations": 17
+  },
+  "local_restore_seconds": 0.049,
+  "scope": "real staging export restored locally; no remote Time Travel restore or RPO/RTO certification"
+}

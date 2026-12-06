@@ -122,6 +122,7 @@ export const frontendApi = {
   webLoginStart: () =>
     apiRequest<{ authorizationUrl: string; expiresAt: string }>("/api/v1/auth/web/start", {
       method: "POST",
+      body: JSON.stringify({ redirectUri: `${window.location.origin}/auth/callback` }),
     }),
   webLoginComplete: (code: string, state: string) =>
     apiRequest<{ onboardingRequired: boolean; expiresAt: string }>("/api/v1/auth/web/callback", {

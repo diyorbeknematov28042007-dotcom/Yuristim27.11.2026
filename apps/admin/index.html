@@ -8,7 +8,7 @@
     <title>Yuristim Admin</title>
     <script>
       try {
-        const value = localStorage.getItem("yuristim-theme") || "system";
+        const value = localStorage.getItem("yuristim.theme") || "system";
         const dark =
           value === "dark" ||
           (value === "system" && matchMedia("(prefers-color-scheme: dark)").matches);

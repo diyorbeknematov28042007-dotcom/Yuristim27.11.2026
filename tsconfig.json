@@ -36,6 +36,8 @@
     "vitest.design.config.ts",
     "vitest.frontend.config.ts",
     "vitest.bot.config.ts",
-    "vitest.admin.config.ts"
+    "vitest.admin.config.ts",
+    "playwright.config.ts",
+    "tests/e2e/**/*.ts"
   ]
 }

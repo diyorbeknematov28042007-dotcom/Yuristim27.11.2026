@@ -67,9 +67,9 @@ const verifyCredential = async (
   context: Parameters<typeof repositoryFor>[0],
   requireConfirmed: boolean,
 ): Promise<number> => {
-  await enforceAuthRateLimit(context, "admin_totp", 5, 300);
   const principal = context.get("principal");
   if (principal === undefined) throw new AppError("UNAUTHORIZED", "Authentication required");
+  await enforceAuthRateLimit(context, "admin_totp", 5, 300, `account:${principal.accountId}`);
   const input = validateInput(totpCodeSchema, await parseJsonBody(context.req.raw));
   const credential = await repositoryFor(context).getTotpCredential(principal.accountId);
   if (credential === null || (requireConfirmed && credential.confirmedAt === null)) {

@@ -53,7 +53,7 @@ a {
 }
 
 .auth-layout {
-  min-height: 100dvh;
+  min-height: var(--yr-viewport-height, 100dvh);
   display: grid;
   place-content: center;
   justify-items: center;
@@ -110,7 +110,7 @@ a {
   padding: 0 !important;
 }
 .chat-layout {
-  height: calc(100dvh - 56px - var(--yr-safe-top));
+  height: calc(var(--yr-viewport-height, 100dvh) - 56px - var(--yr-safe-top));
   display: grid;
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
@@ -684,7 +684,7 @@ a {
 
 @media (min-width: 768px) {
   .chat-layout {
-    height: calc(100dvh - 64px - var(--yr-safe-top));
+    height: calc(var(--yr-viewport-height, 100dvh) - 64px - var(--yr-safe-top));
   }
 }
 @media (max-width: 1023px) {
