@@ -1,0 +1,15 @@
+{
+  "name": "@yuristim/bot-app",
+  "version": "0.13.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "wrangler deploy --dry-run --outdir ../../dist/bot --config wrangler.jsonc",
+    "types": "wrangler types --include-runtime false --config wrangler.jsonc",
+    "deploy:staging": "wrangler deploy --config wrangler.jsonc"
+  },
+  "dependencies": {
+    "@yuristim/bot": "workspace:*",
+    "@yuristim/security": "workspace:*"
+  }
+}

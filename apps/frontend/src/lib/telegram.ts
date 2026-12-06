@@ -2,6 +2,7 @@ type TelegramTheme = "light" | "dark";
 
 type TelegramWebApp = {
   initData: string;
+  initDataUnsafe?: { start_param?: string };
   colorScheme?: TelegramTheme;
   ready: () => void;
   expand: () => void;
@@ -28,3 +29,16 @@ export const initializeTelegram = (): TelegramTheme | null => {
 };
 
 export const miniAppInitData = (): string | null => telegram()?.initData || null;
+
+export const miniAppStartPath = (): string | null => {
+  const parameter = telegram()?.initDataUnsafe?.start_param;
+  if (parameter === undefined) return null;
+  const paths: Readonly<Record<string, string>> = {
+    ai: "/",
+    lawyers: "/lawyers",
+    research: "/research",
+    services: "/interactive",
+    profile: "/profile",
+  };
+  return paths[parameter] ?? null;
+};

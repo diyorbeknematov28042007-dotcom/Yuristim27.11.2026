@@ -1,6 +1,6 @@
 # Yuristim — Project Source
 
-> 28.11.2026 | Asosiy loyiha hujjati | Stage 03–06 Owner tomonidan tasdiqlangan; Stage 07 implementatsiyasi davom etmoqda.
+> 06.12.2026 | Asosiy loyiha hujjati | Stage 03–12 Owner tomonidan tasdiqlangan; Stage 13 Telegram Bot implementatsiyasi Owner ko‘rigida.
 
 Yuristim — O‘zbekiston uchun AI yordamidagi huquqiy ekotizim: veb-sayt, Telegram Mini App va Telegram bot, alohida web Admin Panel. Ushbu README yagona loyiha spetsifikatsiyasi va qarorlar reyestri. Loyiha egasi yakuniy qarorlarni tasdiqlaydi. Quyidagi matn tasdiqlangan qarorlarning konspekti, to‘liq suhbat stenogrammasi emas. 10.02–10.16 faqat umumiy darajada tasdiqlangan; batafsil texnik yechimlar implementatsiyada tekshiriladi.
 
@@ -164,12 +164,12 @@ Har bir bosqich faqat uning bo‘limidagi real test va deployment dalillari doir
 - [x] Telegram auth/account/session foundation; real credential integrations deferred.
 - [x] Financial Core and ledger tests; real payments remain disabled.
 - [x] Design System implementation and supplied asset technical audit; ownership/licence and browser visual audit remain pending.
-- [ ] AI Lite/Pro (Stage 07 implementatsiyasi davom etmoqda); legal knowledge/RAG Stage 08.
-- [ ] Lawyer directory and verification.
-- [ ] Research.
-- [ ] Eight interactive services and legal formula review.
-- [ ] New web/Mini App.
-- [ ] Telegram bot integration.
+- [x] AI Lite/Pro va Legal Knowledge/RAG backend foundation; real provider, pricing, corpus va durable execution Stage 15 blokida.
+- [x] Lawyer directory va manual verification foundation; real catalogue va private verification storage launchgacha ochiq vazifa.
+- [x] Research foundation; real AI execution, durable jobs va export Stage 15 blokida.
+- [x] Eight interactive services contractlari; tasdiqlanmagan yuridik registr/formulalar fail-closed va Stage 15 blokida.
+- [x] New shared web/Mini App frontend; real Telegram E2E, staging assets va final accessibility matrix Stage 15 blokida.
+- [ ] Telegram bot integration — Stage 13 Draft PR Owner ko‘rigida; real staging credentials va E2E kutilmoqda.
 - [ ] Admin Panel.
 - [ ] Integration, security, accessibility, load and recovery tests.
 - [ ] Production release approval.
@@ -1102,4 +1102,71 @@ Branch `development/stage-12-frontend` is represented by Draft PR [#10](https://
 
 Mobile and desktop screenshots therefore remain blocked rather than being fabricated from development fixtures. Local browser verification was also unavailable because the installed Chromium wrapper has no executable and the browser download endpoint was inaccessible from the execution environment. Screenshots and authenticated real-device E2E must be completed after the isolated staging assets and real Telegram credentials are available.
 
-Stage 13 has not started. Draft PR #10 must remain unmerged until Owner approval.
+### Stage 12 — Owner acceptance (06.12.2026)
+
+Owner approved the partial Stage 12 frontend implementation. PR [#10](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/pull/10) was squash-merged into `main` as `708944c9be88dfdb4fdca81ba000fac0a8ea6397`. The following work remains explicitly deferred to Stage 15: deploy usable static assets to the isolated V3 frontend staging target; verify real Telegram Web/Mini App authentication end to end; capture mobile and desktop evidence; complete cross-browser, real-device, screen-reader, 200% zoom and 400% reflow checks; complete all feature-specific Russian and English copy. Earlier provider/pricing, R2, voice/OCR, durable research execution, payment and official legal-registry prerequisites remain open and fail closed. Stage 13 Telegram Bot Development may begin. No production authorization was granted.
+
+## 24. Development Stage 13 — Telegram Bot Development
+
+Status on 06.12.2026: **Partial — the Telegram-native bot Worker, unified-account authentication, onboarding, commands, guarded Lite/Pro chat bridge, Mini App deep links, profile/finance views, localization foundation, update deduplication and automated security gates are implemented. Real Telegram staging E2E and AI/file/voice execution remain blocked by credentials or earlier backend prerequisites. This Draft PR must remain unmerged until Owner approval; Stage 14 has not started.**
+
+### 24.1 Architecture and unified account
+
+- `@yuristim/bot` owns framework-neutral Telegram update, command, locale, message-splitting and approved `startapp` contracts. `@yuristim/bot-app` is a TypeScript Cloudflare Worker using the Telegram Bot API and an explicit Service Binding to `yuristim-api-v3-staging`.
+- The bot creates no user database. Telegram identity is verified by the existing Stage 04 bot adapter, then mapped to the same `accounts`, `account_identities`, sessions, credit buckets, subscriptions, conversations and service records used by Web and Mini App.
+- Private-chat bot sessions are reused through an encrypted, server-side credential record bound to the account, Telegram user and chat. Session secrets are never stored in plaintext or sent to the Telegram API. Web, Mini App and bot therefore share account, profile, balance and conversation state.
+- Migration `0018_telegram_bot.sql` adds only bot update receipts, account-owned chat state and encrypted reusable session credentials. Database triggers and repository predicates reject cross-account conversation or credential association.
+- The internal bot boundary uses signed HMAC requests with timestamp, nonce and body digest. Replay nonces, service authentication, per-account persistent rate limits and normal authenticated API authorization are all enforced before state access.
+
+### 24.2 Telegram UX, commands and onboarding
+
+The Worker implements `/start`, `/menu`, `/new`, `/balance`, `/profile`, `/help` and `/cancel`. A new Telegram account receives the existing one-question onboarding, locale selection and Financial Core initial weekly grant; no synthetic balance is introduced. Uzbek, Russian and English command descriptions and concise native keyboards are provided. Reply keyboard is limited to stable top-level navigation; contextual actions use inline buttons.
+
+`/menu` exposes Yuristim AI, Yurist topish, Yuridik izlanish, Interaktiv xizmatlar, profile and balance. Complex workflows open the main Mini App with allow-listed `startapp` parameters. The frontend maps those parameters to internal routes before first render; arbitrary redirects are rejected. The integration uses Telegram `initData` through the existing server-side verification route rather than trusting client fields.
+
+### 24.3 AI, finance and capability truth
+
+- Lite/Pro selection, new conversation, streamed legal response, stop, regenerate and verified citation rendering use the existing AI and Financial Core APIs. The bot sets a bounded maximum credit budget and relies on the backend reservation/settlement/idempotency contracts; it never calculates or deducts credits locally.
+- Profile, locale, credit balance, active tariff/subscription and transaction history use existing endpoints. Payments and plan purchase remain disabled and are never presented as successful.
+- File/document and voice-message execution return a localized unavailable response because the approved private R2, OCR/document and voice-provider prerequisites do not exist. Research execution and unsupported legal calculations follow the same backend fail-closed capability status. No fake AI answer, lawyer, source, transaction or legal result is created.
+- Long Telegram answers are split on safe boundaries within the platform message limit. Legal source links are rendered only from the backend citation contract.
+
+### 24.4 Security and reliability
+
+- `/webhook` accepts only POST requests carrying the constant-time verified `X-Telegram-Bot-Api-Secret-Token`. The body is streamed with a 512 KiB hard limit even when `Content-Length` is absent, then schema-checked before processing. Only private, human-user updates are accepted.
+- D1-backed update receipts provide atomic claim leases, completed deduplication and retry-safe failure release. This prevents duplicate Telegram delivery and duplicate AI/credit execution. Bot chat state is always read and written through the authenticated account.
+- Telegram token, webhook secret, internal adapter secret and encryption key are Worker/GitHub secrets only. Structured error logs exclude message content, token, chat/user identifiers and private backend payloads.
+- The manual deployment workflow validates an exact full commit SHA and branch ancestry, targets only `yuristim-bot-v3-staging`, then configures commands and webhook with an allowed-update list and secret token. It contains no production target, remote database migration or legacy resource name.
+
+### 24.5 Verification and delivery state
+
+Local verification for the Stage 13 candidate:
+
+| Check | Result |
+| --- | ---: |
+| `pnpm format:check` | passed |
+| ESLint with a 4 GB local Node heap | passed |
+| `pnpm typecheck` | passed |
+| `pnpm db:validate` and local migration through `0018` | passed: 18 ordered migrations |
+| `pnpm test:api` | passed: 122 tests |
+| `pnpm test:design` | passed: 15 tests |
+| `pnpm test:frontend` | passed: 9 tests |
+| `pnpm test:bot` | passed: 8 tests |
+| `pnpm test:workflow` | passed: 6 tests |
+| Full automated test total | passed: 160 tests |
+| `pnpm build` | passed: API, Design Preview, frontend and bot production builds |
+| Bot Worker dry run | passed: 40.17 KiB / 10.05 KiB gzip |
+| `pnpm security:secrets` | passed: no known secret pattern in 264 tracked files |
+| Production dependency audit | passed: no known vulnerability |
+
+Branch `development/stage-13-telegram-bot` is represented by Draft PR [#11](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/pull/11). No remote migration, bot webhook change or Worker deployment was attempted: the fresh V3 staging bot token, webhook secret, bot username and Cloudflare staging credentials are not available. The API Worker must also receive the matching bot adapter secret, Telegram bot token and auth-encryption key before real E2E.
+
+### 24.6 Stage 15 backlog and Stage 14 boundary
+
+1. Provision or confirm a fresh **staging-only** Telegram bot and rotate any historically shared token; configure the matching API/bot secrets without committing them.
+2. Deploy migration `0018`, API `0.13.0`, frontend start-parameter handling and `yuristim-bot-v3-staging` only after the exact Draft PR commit is approved for staging; then verify webhook, onboarding, session reuse, duplicate delivery, balance, Lite/Pro, stop/regenerate and Mini App deep links with a real Telegram account.
+3. Resolve approved AI provider credentials/pricing/connectivity before real Lite/Pro answers. Complete R2-backed private files, document/OCR and voice providers before enabling those messages.
+4. Add durable post-webhook Queue/Workflow processing if the real Telegram/AI latency test shows the synchronous acknowledgement boundary cannot stay safe; this requires separate infrastructure authorization.
+5. Complete full feature-level RU/EN copy, real-device accessibility checks and the remaining Stage 12 staging evidence. Retain payment functions disabled and unsupported legal calculations fail-closed.
+
+This Draft PR must not merge until Owner review. Stage 14 must not begin without explicit Owner approval. Legacy Cloudflare resources, the production bot and the independent Yuristim landing-page project were not modified.

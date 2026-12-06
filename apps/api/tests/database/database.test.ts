@@ -84,6 +84,9 @@ describe("D1 foundation migrations", () => {
         "interactive_calculations",
         "interactive_reminders",
         "interactive_admin_actions",
+        "bot_update_receipts",
+        "bot_chat_states",
+        "bot_session_credentials",
       ]),
     );
   });
@@ -110,6 +113,7 @@ describe("D1 foundation migrations", () => {
       "0015_research_workspace_hardening.sql",
       "0016_interactive_services.sql",
       "0017_seed_interactive_foundation.sql",
+      "0018_telegram_bot.sql",
     ]);
   });
 

@@ -1,5 +1,5 @@
 APP_ENV=development
-APP_VERSION=0.4.0
+APP_VERSION=0.13.0
 API_VERSION=v1
 PUBLIC_BASE_URL=http://localhost:8787
 CORS_ALLOWLIST=http://localhost:3000,http://127.0.0.1:3000
@@ -14,3 +14,7 @@ TELEGRAM_OIDC_REDIRECT_URI=http://localhost:3000/auth/callback
 BOT_ADAPTER_SECRET=replace-with-random-adapter-secret
 AUTH_ENCRYPTION_KEY=replace-with-base64url-encoded-32-byte-key
 OWNER_TELEGRAM_ID=replace-with-owner-telegram-id
+TELEGRAM_WEBHOOK_SECRET=replace-with-random-webhook-secret
+BOT_USERNAME=replace-with-staging-bot-username
+MINI_APP_URL=http://localhost:5173
+BOT_DEFAULT_MAX_CREDITS=200

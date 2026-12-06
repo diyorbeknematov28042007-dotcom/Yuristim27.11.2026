@@ -123,6 +123,15 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
+  apps/bot:
+    dependencies:
+      '@yuristim/bot':
+        specifier: workspace:*
+        version: link:../../packages/bot
+      '@yuristim/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+
   apps/design-preview:
     dependencies:
       '@yuristim/design-tokens':
@@ -170,6 +179,8 @@ importers:
       '@yuristim/errors':
         specifier: workspace:*
         version: link:../errors
+
+  packages/bot: {}
 
   packages/config:
     dependencies:

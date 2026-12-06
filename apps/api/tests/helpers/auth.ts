@@ -7,7 +7,11 @@ export const signedBotRequest = async (
   path: string,
   payload: Record<string, unknown>,
 ): Promise<Request> => {
-  const body = JSON.stringify({ ...payload, deviceName: `test-${crypto.randomUUID()}` });
+  const body = JSON.stringify({
+    ...payload,
+    nonce: crypto.randomUUID(),
+    deviceName: `test-${crypto.randomUUID()}`,
+  });
   const timestamp = String(Math.floor(Date.now() / 1_000));
   const signature = toHex(await hmac("SHA-256", testBotAdapterSecret, `${timestamp}.${body}`));
   return new Request(`https://example.test${path}`, {

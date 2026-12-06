@@ -9,6 +9,9 @@
   "include": [
     "apps/api/worker-configuration.d.ts",
     "apps/api/test-env.d.ts",
+    "apps/bot/worker-configuration.d.ts",
+    "apps/bot/src/**/*.ts",
+    "apps/bot/tests/**/*.ts",
     "apps/api/src/**/*.ts",
     "apps/api/tests/**/*.ts",
     "apps/design-preview/src/**/*.ts",
@@ -25,6 +28,7 @@
     "packages/*/tests/**/*.ts",
     "packages/*/tests/**/*.tsx",
     "vitest.design.config.ts",
-    "vitest.frontend.config.ts"
+    "vitest.frontend.config.ts",
+    "vitest.bot.config.ts"
   ]
 }
