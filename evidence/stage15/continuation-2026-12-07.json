@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-07",
+  "timezone": "Asia/Tashkent",
+  "productionReadiness": "NO-GO",
+  "realTelegram": {
+    "identity": "Yuristim_webbot",
+    "identityVerified": true,
+    "webhookVerified": true,
+    "commandsConfigured": 7,
+    "pendingUpdatesDropped": false,
+    "ownerStartReplyConfirmed": true,
+    "realAccountCount": 1,
+    "completedUpdateCount": 1,
+    "temporarySetupSecretRemoved": true
+  },
+  "r2": {
+    "buckets": [
+      "yuristim-files-v3-staging",
+      "yuristim-backups-v3-staging"
+    ],
+    "storageClass": "Standard",
+    "managedPublicDisabled": true,
+    "retentionDays": {
+      "private": 30,
+      "exports": 1,
+      "daily": 30
+    }
+  },
+  "migrations": {
+    "appliedCount": 22,
+    "database": "yuristim-db-v3-staging",
+    "added": [
+      "0021_private_storage_operations.sql",
+      "0022_verified_calendar_2026.sql"
+    ],
+    "preMigrationBookmarks": [
+      "00000112-00000000-00005139-e16f064b7fd178a91b3896ba9b6e4e3c",
+      "00000112-00000002-00005139-c7f377467bfe6f9d4d30e54cd638b17e"
+    ]
+  },
+  "localTests": {
+    "api": 151,
+    "design": 15,
+    "frontend": 11,
+    "bot": 12,
+    "admin": 10,
+    "workflow": 8,
+    "total": 207
+  },
+  "localGates": {
+    "format": "passed",
+    "lint": "passed with 6 GiB Node heap; default 2 GiB exhausted",
+    "typecheck": "passed",
+    "build": "passed",
+    "secretScan": "passed",
+    "dependencies": "no known vulnerabilities"
+  },
+  "notVerified": [
+    "OIDC Web/Admin login",
+    "Owner bootstrap/TOTP",
+    "native Telegram Mini App E2E",
+    "real AI invoices/component pricing",
+    "durable real provider recovery",
+    "daily encrypted backup execution",
+    "isolated remote restore",
+    "alert delivery",
+    "authenticated load/CPU/memory"
+  ],
+  "researchEnabled": false,
+  "productionDeployed": false,
+  "stage16Started": false
+}

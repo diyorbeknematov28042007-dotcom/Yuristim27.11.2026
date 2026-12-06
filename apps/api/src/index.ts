@@ -14,6 +14,9 @@ import {
 } from "./middleware/security";
 import { readinessHandler, systemRoutes } from "./routes/system";
 import { authRoutes, authenticatedAuthRoutes } from "./routes/auth";
+import { createStagingBackup } from "./services/backups";
+import { runOperationalJobs } from "./services/operations";
+import { fileRoutes } from "./routes/files";
 import { accountRoutes } from "./routes/account";
 import { CbuFxProvider } from "./adapters/cbu";
 import { adminRoutes } from "./routes/admin";
@@ -70,6 +73,7 @@ app.route("/api/v1", systemRoutes);
 app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/auth", authenticatedAuthRoutes);
 app.route("/api/v1/account", accountRoutes);
+app.route("/api/v1/files", fileRoutes);
 app.route("/api/v1/admin/panel", adminPanelRoutes);
 app.route("/api/v1/admin", adminRoutes);
 app.route("/api/v1/financial", financialRoutes);
@@ -270,10 +274,17 @@ const scheduled = async (controller: ScheduledController, env: Env): Promise<voi
       timeoutMs: 30_000,
       signal: abortController.signal,
     });
-    if (controller.cron === "5 * * * *") {
+    if (controller.cron === "*/5 * * * *") {
+      await runOperationalJobs(env);
+    }
+    if (
+      controller.cron === "5 * * * *" ||
+      (controller.cron === "*/5 * * * *" && now.getUTCMinutes() === 5)
+    ) {
       await legal.scheduledCheck("hourly_check", now.toISOString());
     }
     if (controller.cron === "25 19 * * *") {
+      await createStagingBackup(env);
       await legal.scheduledCheck("daily_sync", now.toISOString());
     }
     if (controller.cron === "10 19 * * *") {

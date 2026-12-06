@@ -137,7 +137,8 @@ describe("authentication security controls", () => {
         JSON.stringify({
           iss: "https://oauth.telegram.org",
           aud: "synthetic-oidc-client",
-          sub: "820000003",
+          sub: "different-oidc-subject",
+          id: 820000003,
           iat: now,
           exp: now + 300,
           nonce: "synthetic-nonce",
@@ -152,6 +153,30 @@ describe("authentication security controls", () => {
       Uint8Array.from(utf8(signingInput)).buffer,
     );
     const token = `${signingInput}.${toBase64Url(signature)}`;
+    const missingId = JSON.parse(
+      new TextDecoder().decode(
+        Uint8Array.from(atob(payload.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+          c.charCodeAt(0),
+        ),
+      ),
+    ) as Record<string, unknown>;
+    delete missingId.id;
+    missingId.sub = "820000003";
+    const missingInput = `${header}.${toBase64Url(utf8(JSON.stringify(missingId)))}`;
+    const missingSignature = await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5",
+      keyPair.privateKey,
+      Uint8Array.from(utf8(missingInput)).buffer,
+    );
+    await expect(
+      verifyTelegramOidcIdToken({
+        idToken: `${missingInput}.${toBase64Url(missingSignature)}`,
+        jwks: { keys: [{ ...publicJwk, kid: "telegram-test" }] },
+        clientId: "synthetic-oidc-client",
+        nonce: "synthetic-nonce",
+        now: new Date(now * 1000),
+      }),
+    ).rejects.toThrow(/identity/);
     await expect(
       verifyTelegramOidcIdToken({
         idToken: token,

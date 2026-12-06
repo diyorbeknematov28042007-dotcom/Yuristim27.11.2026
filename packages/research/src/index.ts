@@ -300,6 +300,7 @@ export type OpenAIResearchResult = {
   inputTokens: number;
   outputTokens: number;
   reasoningTokens: number;
+  cachedInputTokens?: number;
 };
 
 export class OpenAIResearchAdapter {
@@ -316,6 +317,7 @@ export class OpenAIResearchAdapter {
     prompt: string;
     reasoningEffort: "high" | "max";
     signal: AbortSignal;
+    maxOutputTokens?: number;
   }): Promise<OpenAIResearchResult> {
     const response = await fetch(`${this.baseUrl.replace(/\/$/u, "")}/responses`, {
       method: "POST",
@@ -330,6 +332,7 @@ export class OpenAIResearchAdapter {
         instructions: input.instructions,
         input: input.prompt,
         reasoning: { effort: input.reasoningEffort },
+        max_output_tokens: input.maxOutputTokens ?? 4096,
         store: false,
       }),
     });
@@ -339,6 +342,7 @@ export class OpenAIResearchAdapter {
       output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
       usage?: {
         input_tokens?: number;
+        input_tokens_details?: { cached_tokens?: number };
         output_tokens?: number;
         output_tokens_details?: { reasoning_tokens?: number };
       };
@@ -375,6 +379,9 @@ export class OpenAIResearchAdapter {
       outputText,
       inputTokens,
       outputTokens,
+      ...(payload.usage.input_tokens_details?.cached_tokens !== undefined
+        ? { cachedInputTokens: payload.usage.input_tokens_details.cached_tokens }
+        : {}),
       reasoningTokens: payload.usage.output_tokens_details?.reasoning_tokens ?? 0,
     };
   }

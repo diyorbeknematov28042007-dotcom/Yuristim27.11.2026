@@ -1,3 +1,5 @@
+import { env } from "cloudflare:test";
+import { D1InteractiveRepository } from "@yuristim/database";
 import {
   calculateAlimony,
   calculateDeadline,
@@ -156,6 +158,28 @@ describe("Interactive deterministic calculators", () => {
     expect(result.values.timezone).toBe("Asia/Tashkent");
   });
 
+  it("uses the official 2026 working Saturday and separate 5/6-day transfers", async () => {
+    const repository = new D1InteractiveRepository(env.DB, {
+      timeoutMs: 5000,
+      signal: AbortSignal.timeout(5000),
+    });
+    const five = await repository.calendar("2026-01-01", 5);
+    const six = await repository.calendar("2026-01-01", 6);
+    const calc = (startDate: string, calendar: typeof five) =>
+      calculateDeadline({ startDate, amount: 1, unit: "business_days" }, deadlineRule, calendar);
+    expect(calc("2026-12-11", five).values).toMatchObject({
+      endDate: "2026-12-12",
+      calendarVerified: true,
+      workweek: 5,
+    });
+    expect(calc("2026-03-19", five).values.endDate).toBe("2026-03-24");
+    expect(calc("2026-03-19", six).values.endDate).toBe("2026-03-23");
+    expect(calc("2026-05-26", six).values.endDate).toBe("2026-06-01");
+    const nextYear = calc("2026-12-30", five);
+    expect(nextYear.status).toBe("requires_professional_review");
+    expect(nextYear.values.calendarVerified).toBe(false);
+    expect(calc("2026-11-27", ["2026-11-30"]).status).toBe("requires_professional_review");
+  });
   it("keeps spouse property outside the estate and computes mandatory minimum", () => {
     const result = calculateInheritance(
       {

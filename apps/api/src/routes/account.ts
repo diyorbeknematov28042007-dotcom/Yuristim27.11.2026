@@ -1,5 +1,6 @@
 import { successResponse } from "@yuristim/contracts";
 import { AppError } from "@yuristim/errors";
+import { sha256Hex } from "@yuristim/security";
 import { parseJsonBody, validateInput } from "@yuristim/validation";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -175,6 +176,61 @@ accountRoutes.get("/security-events", async (context) => {
 accountRoutes.post("/export", activeAccountMiddleware, async (context) => {
   const principal = context.get("principal");
   if (principal === undefined) throw new AppError("UNAUTHORIZED", "Authentication required");
+  const rate = await repositoryFor(context).checkRateLimit({
+    keyHash: await sha256Hex(principal.accountId),
+    scope: "account_export",
+    nowSeconds: Math.floor(Date.now() / 1000),
+    windowSeconds: 86400,
+    maximum: 5,
+  });
+  if (!rate.allowed) throw new AppError("RATE_LIMITED", "Export request limit reached");
+  const pending = await context.env.DB.prepare(
+    "SELECT entity_id FROM durable_tasks WHERE account_id=?1 AND kind='account_export' AND status IN ('queued','running') LIMIT 1",
+  )
+    .bind(principal.accountId)
+    .first<{ entity_id: string }>();
+  if (pending)
+    return context.json(
+      successResponse(
+        {
+          requestId: pending.entity_id,
+          status: "pending",
+          executionEnabled: true,
+          pollUrl: `/api/v1/account/exports/${pending.entity_id}`,
+        },
+        context.get("requestId"),
+      ),
+      202,
+    );
+  const configured = Boolean(context.env.PRIVATE_FILES && context.env.AUTH_ENCRYPTION_KEY);
+  const flag = await context.env.DB.prepare(
+    "SELECT count(*) AS n FROM feature_flags WHERE key IN ('private_storage','account_export_execution') AND enabled=1",
+  ).first<{ n: number }>();
+  if (configured && flag?.n === 2) {
+    const requestId = crypto.randomUUID();
+    const taskId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await context.env.DB.batch([
+      context.env.DB.prepare(
+        "INSERT INTO privacy_requests(id,account_id,request_type,status) VALUES(?1,?2,'export','pending')",
+      ).bind(requestId, principal.accountId),
+      context.env.DB.prepare(
+        "INSERT INTO durable_tasks(id,kind,entity_id,account_id,next_attempt_at,created_at,updated_at) VALUES(?1,'account_export',?2,?3,?4,?4,?4)",
+      ).bind(taskId, requestId, principal.accountId, now),
+    ]);
+    return context.json(
+      successResponse(
+        {
+          requestId,
+          status: "pending",
+          executionEnabled: true,
+          pollUrl: `/api/v1/account/exports/${requestId}`,
+        },
+        context.get("requestId"),
+      ),
+      202,
+    );
+  }
   const requestId = await repositoryFor(context).createPrivacyRequest({
     accountId: principal.accountId,
     type: "export",
@@ -191,6 +247,41 @@ accountRoutes.post("/export", activeAccountMiddleware, async (context) => {
       context.get("requestId"),
     ),
     202,
+  );
+});
+
+accountRoutes.get("/exports/:id", activeAccountMiddleware, async (context) => {
+  const owner = context.get("principal")!.accountId;
+  const id = validateInput(z.uuid(), context.req.param("id"));
+  const row = await context.env.DB.prepare(
+    "SELECT p.id,p.status,p.expires_at,t.status AS task_status,t.result_json FROM privacy_requests p LEFT JOIN durable_tasks t ON t.entity_id=p.id AND t.account_id=p.account_id AND t.kind='account_export' WHERE p.id=?1 AND p.account_id=?2 AND p.request_type='export'",
+  )
+    .bind(id, owner)
+    .first<{
+      id: string;
+      status: string;
+      expires_at: string | null;
+      task_status: string | null;
+      result_json: string | null;
+    }>();
+  if (!row) throw new AppError("NOT_FOUND", "Export not found");
+  const result =
+    row.task_status === "completed" && row.result_json
+      ? (JSON.parse(row.result_json) as { fileId: string })
+      : null;
+  return context.json(
+    successResponse(
+      {
+        requestId: id,
+        status: row.task_status ?? row.status,
+        expiresAt: row.expires_at,
+        downloadUrl:
+          result && row.expires_at && Date.parse(row.expires_at) > Date.now()
+            ? `/api/v1/files/${result.fileId}/download`
+            : null,
+      },
+      context.get("requestId"),
+    ),
   );
 });
 

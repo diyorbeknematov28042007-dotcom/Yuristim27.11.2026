@@ -28,11 +28,15 @@
     },
   ],
   "triggers": {
-    "crons": ["0 19 * * SUN", "5 * * * *", "10 19 * * *", "15 19 * * *", "25 19 * * *"],
+    "crons": ["0 19 * * SUN", "*/5 * * * *", "10 19 * * *", "15 19 * * *", "25 19 * * *"],
   },
+  "r2_buckets": [
+    { "binding": "PRIVATE_FILES", "bucket_name": "yuristim-files-v3-staging" },
+    { "binding": "BACKUPS", "bucket_name": "yuristim-backups-v3-staging" },
+  ],
   "observability": {
     "enabled": true,
     "logs": { "enabled": true, "head_sampling_rate": 1 },
-    "traces": { "enabled": true, "head_sampling_rate": 0.01 },
+    "traces": { "enabled": false },
   },
 }

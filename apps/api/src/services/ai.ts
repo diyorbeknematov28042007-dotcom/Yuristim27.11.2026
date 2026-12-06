@@ -1,3 +1,4 @@
+import { quoteTokens, snapshotTokenRates, actualTokenCost } from "./token-costs";
 import {
   assertSafeUserContent,
   createProviderAdapter,
@@ -78,6 +79,7 @@ const historyFor = async (
 };
 
 type PreparedRun = {
+  db: D1Database;
   repository: D1AIRepository;
   financial: ReturnType<typeof financialRepositoryFor>;
   accountId: string;
@@ -120,18 +122,20 @@ export const prepareRun = async (
   const messages = [...priorMessages, { role: "user" as const, content: input.content }];
   const legal = await legalRetrievalForAI(context, input.content);
   const systemPrompt = `${prompt.content}\n\nTEKSHIRILGAN HUQUQIY KONTEKST:\n${legal.context}\n\nFaqat berilgan tekshirilgan kontekstga tayangan iqtiboslarni manbasi bilan ko‘rsating. Kontekst yetarli bo‘lmasa, buni ochiq ayting.`;
-  const estimatedInputUnits = Math.max(
-    1,
-    Math.ceil(
-      (systemPrompt.length + messages.reduce((sum, item) => sum + item.content.length, 0)) / 4,
-    ),
-  );
-  const estimatedUnits = estimatedInputUnits + model.maxOutputTokens;
+  const estimatedInputUnits =
+    new TextEncoder().encode(systemPrompt + messages.map((x) => x.content).join("")).length +
+    256 * (messages.length + 1);
   const financial = financialRepositoryFor(context);
   const now = new Date();
   await financial.expireDueCredits(now.toISOString());
   await financial.ensureWeeklyGrant(principal.accountId, now);
-  const estimate = await financial.estimateCost(model.priceKey, estimatedUnits);
+  const quote = await quoteTokens(
+    financial,
+    model.priceKey,
+    estimatedInputUnits,
+    model.maxOutputTokens,
+  );
+  const estimate = quote.estimate;
   const requestHash = await sha256Hex(
     JSON.stringify({
       accountId: principal.accountId,
@@ -159,6 +163,7 @@ export const prepareRun = async (
   });
   let run: Awaited<ReturnType<D1AIRepository["createRequest"]>>;
   try {
+    await snapshotTokenRates(context.env.DB, reservation.id, quote);
     run = await repository.createRequest({
       accountId: principal.accountId,
       conversationId: input.conversationId,
@@ -193,6 +198,7 @@ export const prepareRun = async (
   }
   await repository.markRunRunning(principal.accountId, run.runId);
   return {
+    db: context.env.DB,
     repository,
     financial,
     accountId: principal.accountId,
@@ -246,6 +252,13 @@ const settleCompleted = async (
     reservationId: run.reservationId,
     accountId: run.accountId,
     actualUnits,
+    actualDirectCostMicroUzs: await actualTokenCost(
+      run.db,
+      run.reservationId,
+      result.inputUnits,
+      result.outputUnits,
+      result.cachedInputUnits ?? 0,
+    ),
     consentToAdditionalCharge: false,
     idempotencyKey: `ai-settle:${run.runId}`,
     requestHash: await sha256Hex(
@@ -366,6 +379,7 @@ export const executeStream = async (
     let text = "";
     let inputUnits = 0;
     let outputUnits = 0;
+    let cachedInputUnits = 0;
     let providerResponseId: string | null = null;
     let eventCount = 0;
     let receivedBytes = 0;
@@ -400,6 +414,7 @@ export const executeStream = async (
           } else if (event?.type === "usage") {
             inputUnits = event.inputUnits;
             outputUnits = event.outputUnits;
+            cachedInputUnits = event.cachedInputUnits ?? 0;
             providerResponseId = event.providerResponseId;
           }
           eventCount += 1;
@@ -417,6 +432,7 @@ export const executeStream = async (
         providerResponseId,
         inputUnits,
         outputUnits,
+        cachedInputUnits,
       });
       await writer.write(sseFrame("notice", { text: safetyNotice }));
       await writer.write(
@@ -470,7 +486,7 @@ export const modelAvailability = async (context: AIContext) => {
           : Boolean(context.env.OPENAI_API_KEY);
       let pricingConfigured = false;
       try {
-        await financialRepositoryFor(context).estimateCost(model.priceKey, 1);
+        await quoteTokens(financialRepositoryFor(context), model.priceKey, 1, 1);
         pricingConfigured = true;
       } catch (error) {
         if (!(error instanceof AppError) || error.code !== "SERVICE_UNAVAILABLE") throw error;

@@ -11,6 +11,7 @@ export default defineConfig({
       return {
         wrangler: { configPath: path.resolve(import.meta.dirname, "wrangler.jsonc") },
         miniflare: {
+          r2Buckets: ["PRIVATE_FILES"],
           bindings: {
             TEST_MIGRATIONS: migrations,
             TELEGRAM_BOT_TOKEN: "synthetic-telegram-bot-token-for-tests-only",

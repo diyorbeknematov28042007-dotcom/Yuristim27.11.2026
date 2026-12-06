@@ -1096,6 +1096,7 @@ export class D1FinancialRepository {
     reservationId: string;
     accountId: string;
     actualUnits: number;
+    actualDirectCostMicroUzs?: number;
     consentToAdditionalCharge: boolean;
     idempotencyKey: string;
     requestHash: string;
@@ -1110,7 +1111,10 @@ export class D1FinancialRepository {
         actualMicrocredits: reservation.actual_microcredits ?? 0,
       };
     }
-    const directCost = reservation.unit_cost_micro_uzs_snapshot * input.actualUnits;
+    const directCost =
+      input.actualDirectCostMicroUzs ??
+      reservation.unit_cost_micro_uzs_snapshot * input.actualUnits;
+    assertSafeNonNegative(directCost, "actualDirectCostMicroUzs");
     const actual = directCost * reservation.markup_multiplier_snapshot;
     if (!Number.isSafeInteger(actual) || !Number.isSafeInteger(directCost)) {
       throw new AppError("VALIDATION_ERROR", "Actual cost exceeds safe integer range");
@@ -1289,6 +1293,7 @@ export class D1FinancialRepository {
           .prepare(
             `SELECT id, account_id FROM credit_reservations
              WHERE status = 'active' AND expires_at <= ?1
+             AND NOT EXISTS (SELECT 1 FROM research_jobs j JOIN durable_tasks t ON t.kind='research' AND t.entity_id=j.id AND t.account_id=j.account_id WHERE j.reservation_id=credit_reservations.id AND t.step IN ('provider_started','provider_result') AND t.status<>'completed')
              ORDER BY expires_at LIMIT 100`,
           )
           .bind(now.toISOString())

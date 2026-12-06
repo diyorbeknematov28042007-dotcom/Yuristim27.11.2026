@@ -14,6 +14,7 @@ import {
   type InteractiveServiceCode,
   type ParameterSnapshot,
   type RuleSnapshot,
+  type CalendarSnapshot,
 } from "@yuristim/interactive";
 import { enforceRateLimit, sha256Hex } from "@yuristim/security";
 import { parseJsonBody } from "@yuristim/validation";
@@ -73,7 +74,7 @@ const execute = async (
   input: Record<string, unknown>,
   rule: RuleSnapshot,
   parameter: (code: string) => Promise<ParameterSnapshot | null>,
-  holidays: () => Promise<string[]>,
+  holidays: () => Promise<string[] | CalendarSnapshot>,
 ): Promise<CalculationOutput> => {
   try {
     if (service === "alimony") {
@@ -207,9 +208,9 @@ interactiveRoutes.post("/calculate/:service", async (context) => {
           rule,
           (code) => repository.parameter(code, asOf),
           () =>
-            repository.holidays(
+            repository.calendar(
               typeof input.startDate === "string" ? input.startDate : asOf,
-              "9999-12-31",
+              input.workweek === 6 ? 6 : 5,
             ),
         );
   const resultJson = JSON.stringify(result);

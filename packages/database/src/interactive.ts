@@ -3,6 +3,7 @@ import type {
   LegalBasis,
   ParameterSnapshot,
   RuleSnapshot,
+  CalendarSnapshot,
 } from "@yuristim/interactive";
 import { AppError } from "@yuristim/errors";
 import { runD1Operation, type D1ExecutionPolicy } from "./execution";
@@ -205,6 +206,34 @@ export class D1InteractiveRepository {
       officialUrl: row.official_url,
       verifiedAt: row.verified_at,
     }));
+  }
+
+  async calendar(start: string, workweek: 5 | 6): Promise<CalendarSnapshot | string[]> {
+    const row = await this.database
+      .prepare(
+        "SELECT * FROM interactive_calendar_versions WHERE workweek=?1 AND valid_from<=?2 AND valid_to>=?2 ORDER BY verified_at DESC LIMIT 1",
+      )
+      .bind(workweek, start.slice(0, 10))
+      .first<{
+        id: string;
+        workweek: 5 | 6;
+        valid_from: string;
+        valid_to: string;
+        sources_json: string;
+      }>();
+    if (!row) return this.holidays(start, "9999-12-31");
+    const days = await this.database
+      .prepare("SELECT date,working FROM interactive_calendar_days WHERE calendar_id=?1")
+      .bind(row.id)
+      .all<{ date: string; working: number }>();
+    return {
+      id: row.id,
+      workweek: row.workweek,
+      validFrom: row.valid_from,
+      validTo: row.valid_to,
+      sources: JSON.parse(row.sources_json) as string[],
+      overrides: Object.fromEntries(days.results.map((d) => [d.date, Boolean(d.working)])),
+    };
   }
 
   async holidays(from: string, to: string): Promise<string[]> {

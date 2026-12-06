@@ -1,3 +1,5 @@
+import { runOperationalJobs } from "../services/operations";
+import { createStagingBackup, readStagingBackup } from "../services/backups";
 import {
   adminRoles,
   developmentStages,
@@ -435,4 +437,36 @@ adminPanelRoutes.get("/development/tracker", (context) => {
       context.get("requestId"),
     ),
   );
+});
+
+adminPanelRoutes.get("/operations", async (c) => {
+  requirePermission(c, "infrastructure:read");
+  const checks = await c.env.DB.prepare("SELECT * FROM operational_checks ORDER BY name").all();
+  const incidents = await c.env.DB.prepare(
+    "SELECT id,kind,status,opened_at,updated_at,delivery_status FROM operational_incidents ORDER BY updated_at DESC LIMIT 100",
+  ).all();
+  const tasks = await c.env.DB.prepare(
+    "SELECT kind,status,count(*) AS count FROM durable_tasks GROUP BY kind,status",
+  ).all();
+  return c.json(
+    successResponse(
+      { checks: checks.results, incidents: incidents.results, tasks: tasks.results },
+      c.get("requestId"),
+    ),
+  );
+});
+adminPanelRoutes.post("/operations/run", async (c) => {
+  requirePermission(c, "settings:manage");
+  await runOperationalJobs(c.env);
+  await createStagingBackup(c.env);
+  return c.json(successResponse({ checked: true }, c.get("requestId")));
+});
+adminPanelRoutes.get("/operations/backup/download", async (c) => {
+  requirePermission(c, "settings:manage");
+  const last = await c.env.DB.prepare(
+    "SELECT details_json FROM operational_checks WHERE name='daily_backup' AND status='passed'",
+  ).first<{ details_json: string }>();
+  if (!last) throw new AppError("NOT_FOUND", "No successful backup exists");
+  const details = JSON.parse(last.details_json) as { prefix: string };
+  return readStagingBackup(c.env, details.prefix);
 });
