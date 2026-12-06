@@ -1,5 +1,5 @@
 {
-  "source_sha256": "79e2019679ab2c106df5d9e91f0fd2179dfe4854bc0830d2488e69142a4c3163",
+  "source_sha256": "4f5d3fd4498b2eb97fecbc7c9525af9a519c0111a8ec068964f7cef52b91106e",
   "integrity": "ok",
   "foreign_key_violations": 0,
   "counts": {
@@ -8,8 +8,8 @@
     "legal_documents": 4,
     "legal_provisions": 6,
     "legal_provisions_fts": 6,
-    "d1_migrations": 17
+    "d1_migrations": 20
   },
-  "local_restore_seconds": 0.049,
+  "local_restore_seconds": 0.587,
   "scope": "real staging export restored locally; no remote Time Travel restore or RPO/RTO certification"
 }

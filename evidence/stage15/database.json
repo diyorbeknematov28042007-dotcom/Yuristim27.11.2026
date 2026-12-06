@@ -1,0 +1,96 @@
+{
+  "checkedAt": "2026-12-06T16:09:29.202Z",
+  "apiDeployment": {
+    "id": "f0c63b25-e321-4628-8777-1dfbbe1b94b1",
+    "versions": [
+      {
+        "version_id": "e25325d6-d010-4d70-8966-52af3dca8e17",
+        "percentage": 100
+      }
+    ],
+    "created_on": "2026-12-06T16:08:22.976078Z",
+    "sourceCommit": "429d7002cc71907eb4645d28ba1a2ac837319e36"
+  },
+  "database": [
+    {
+      "results": [],
+      "sqlDurationMs": 1.1764,
+      "rowsRead": 117,
+      "rowsWritten": 0
+    },
+    {
+      "results": [
+        {
+          "migration_count": 20
+        }
+      ],
+      "sqlDurationMs": 0.2059,
+      "rowsRead": 20,
+      "rowsWritten": 0
+    },
+    {
+      "results": [
+        {
+          "account_count": 0
+        }
+      ],
+      "sqlDurationMs": 0.0407,
+      "rowsRead": 0,
+      "rowsWritten": 0
+    },
+    {
+      "results": [
+        {
+          "ledger_entry_count": 0
+        }
+      ],
+      "sqlDurationMs": 0.144,
+      "rowsRead": 0,
+      "rowsWritten": 0
+    },
+    {
+      "results": [
+        {
+          "legal_document_count": 4
+        }
+      ],
+      "sqlDurationMs": 0.0276,
+      "rowsRead": 4,
+      "rowsWritten": 0
+    },
+    {
+      "results": [
+        {
+          "legal_provision_count": 6
+        }
+      ],
+      "sqlDurationMs": 0.1492,
+      "rowsRead": 6,
+      "rowsWritten": 0
+    },
+    {
+      "results": [
+        {
+          "key": "credit_purchases",
+          "enabled": 0
+        },
+        {
+          "key": "pro_subscription_purchases",
+          "enabled": 0
+        },
+        {
+          "key": "production_telegram_webhook",
+          "enabled": 0
+        },
+        {
+          "key": "real_payments",
+          "enabled": 0
+        }
+      ],
+      "sqlDurationMs": 0.0798,
+      "rowsRead": 8,
+      "rowsWritten": 0
+    }
+  ],
+  "limitation": "No authenticated staging user or real financial operation exists; empty-ledger checks do not prove real provider settlement."
+}

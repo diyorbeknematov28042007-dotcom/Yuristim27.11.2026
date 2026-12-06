@@ -1288,6 +1288,7 @@ All of README.md, the monorepo module/package/configuration boundaries, migratio
 | S15-16 | High | The uploaded V3 frontend still returned Cloudflare 404 because its workers.dev endpoint was disabled. The endpoint was enabled only for `yuristim-frontend-v3-staging`; public probes now require both frontend and Admin to serve their real module bundles and security headers. | Fixed; real HTTP/browser verification |
 | S15-17 | Medium | Loading the official Telegram SDK creates a WebApp object even in an ordinary browser. Its default light theme overrode website System Dark and invoked native viewport methods outside Telegram. The adapter now requires a nonempty initData context hint before native integration; only the API can authenticate that hint. | Fixed; website/native-context regression tests and staging theme checks |
 | S15-18 | Medium | Stage 15 deployment did not run secret/dependency gates; browser evidence was not retained in Actions; API-only smoke checks could miss a broken client deployment. The manual workflow now includes those gates, exact deployed API SHA verification, client bundle/header probes and retained anonymous screenshots/results. | Fixed in workflow; Actions credentials/protection remain OA-05 |
+| S15-19 | High | The release-restricted webhook flag guard used `telegram_production_webhook`, while the actual seeded key is `production_telegram_webhook`. Both spellings are now rejected, and the adversarial test checks that the real D1 flag stays disabled after the Owner's request. | Fixed; staging API redeployment and targeted regression |
 
 No claim is made that this bounded review is a complete external penetration test or that no undiscovered vulnerability exists. Prompt-string guards are defense in depth; tenant authorization, absence of arbitrary provider tools, bounded parsing and secret exclusion are the effective trust boundaries.
 
@@ -1343,7 +1344,7 @@ Do not paste secret values into chat, README, issue, PR, commit or logs. Use Clo
 | Action | What / why | Safe setup and acceptance |
 | --- | --- | --- |
 | OA-01: Fresh staging Telegram bot | Separate identity for Web/Mini App/bot integration; no production token reuse | Create via BotFather, rotate historically disclosed tokens. Set `TELEGRAM_BOT_TOKEN` on API and V3 bot; set bot `BOT_USERNAME`, independently generated `TELEGRAM_WEBHOOK_SECRET`; configure commands/menu/webhook only for `yuristim-bot-v3-staging` using existing guarded script. Verify getMe identifies the staging bot before setWebhook |
-| OA-02: Internal auth secrets | Session privacy, signed bot requests and Owner bootstrap | Generate 32-byte base64url `AUTH_ENCRYPTION_KEY` for API; independent long `BOT_ADAPTER_SECRET` matching API/bot; set verified numeric `OWNER_TELEGRAM_ID` on API. TOTP secret is created inside authenticated Admin and must never be committed |
+| OA-02: Internal auth secrets | Session privacy, signed bot requests and Owner bootstrap | API already has `AUTH_ENCRYPTION_KEY`; retain it rather than rotating without a ciphertext migration plan. Provision an independent long `BOT_ADAPTER_SECRET` matching API/bot and set verified numeric `OWNER_TELEGRAM_ID` on API. TOTP secret is created inside authenticated Admin and must never be committed |
 | OA-03: Telegram OIDC | Real Web and separate Admin callbacks | Register `https://yuristim-frontend-v3-staging.diyorbeknematov28042007.workers.dev/auth/callback` and `https://yuristim-admin-v3-staging.diyorbeknematov28042007.workers.dev/auth/callback`; set API `TELEGRAM_OIDC_CLIENT_ID`, `TELEGRAM_OIDC_CLIENT_SECRET`, and comma-separated exact `TELEGRAM_OIDC_REDIRECT_URIS`. State cookies remain host-only; verify both origins independently |
 | OA-04: Providers and costs | Pro/Research key, Lite connectivity, accurate cost basis | Set restricted project `OPENAI_API_KEY` on API; confirm existing Gemini key/tier/privacy terms and approved spend limits. Approve model IDs, reasoning, price components, FX and effective dates after B15-02 is implemented. Never publish an invented total-token price to make a probe pass |
 | OA-05: GitHub deployments | Reproducible protected CI/CD | Configure least-privilege `CLOUDFLARE_API_TOKEN` and account ID in GitHub staging environment; require reviewers and confirm protection settings. Connector permissions are not evidence that Actions secrets exist. Use the new full-SHA Stage 15 workflow; no automatic production deployment |
@@ -1353,7 +1354,62 @@ Do not paste secret values into chat, README, issue, PR, commit or logs. Use Clo
 
 ### 26.5 Evidence, deployment and production gate
 
-Final verification, staging addresses, screenshots, measured timings and remaining gate results are recorded after the staging candidate is deployed. Until then the production decision remains **NO-GO**. A public liveness check or anonymous login screen is never a substitute for real Telegram-authenticated E2E, actual provider billing, native Mini App/Bot testing, authenticated Admin role tests or a durable recovery program.
+Continuation verified on 06.12.2026 (Asia/Tashkent). Delivery remains Draft PR [#13](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/pull/13). Code fixes are committed as `28435096fc98adddb8acb739846acccf2f9e5ab2` and `429d7002cc71907eb4645d28ba1a2ac837319e36`; evidence/documentation follow separately. PR #12 was already merged as `7ca6701590d171786883e6c511a70b71ec668bed`; no second merge was attempted. Stage 15 remains incomplete and **production NO-GO**.
+
+| Check actually executed | Result / scope |
+| --- | --- |
+| Frozen dependency install | Passed with Node 24.22.3 and pnpm 11.25.0 |
+| Format, ESLint, TypeScript | Passed; ESLint used a 4 GB heap; final API guard received a targeted lint/typecheck pass |
+| Migration validation/local application | Passed: 20 ordered migrations applied to fresh local D1 |
+| API runtime tests | 139 passed |
+| Design / frontend / bot / Admin / workflow tests | 15 / 11 / 8 / 10 / 8 passed; combined automated total **191** |
+| Integration/database subset | 84 passed; included in the API total |
+| Security subset | 27 passed, including five administrator roles with local synthetic identities and real TOTP calculations; canonical webhook guard rechecked after its correction |
+| Build | API dry run, Design Preview, frontend, bot and Admin passed; corrected API separately rebuilt |
+| Known-pattern secret scan | Passed; includes tracked and nonignored pending evidence; no secret values published |
+| Dependency audit, all scopes | No known vulnerabilities found; this is an advisory-database result, not proof against unknown vulnerabilities |
+| Real staging HTTP checks | 14/14 API checks and 2/2 static client bundle/header checks passed; API response reports exact commit `429d7002…` |
+| Chromium Playwright staging checks | **24 passed** across desktop 1440×1000, tablet 768×1024, mobile 390×844 and 320×800 reflow; anonymous routes only |
+| Real staging D1 | 20 migrations; foreign-key check returned no violations; 0 accounts and 0 ledger entries; 4 legal documents / 6 provisions |
+| Real export → local recovery | Actual 20-migration staging export restored into disposable SQLite; integrity `ok`, 0 FK violations, 6 rebuilt FTS rows; **0.587 s** local restore |
+
+The API integration/security subsets overlap the 139 API tests and are not additional tests. Workerd fixtures are synthetic, isolated local data. An empty staging ledger does not prove real provider settlement or reconciliation under production traffic. The earlier recovery evidence used 17 migrations; it has been replaced with the current 20-migration export. Raw exports, decrypted secrets, auth cookies and private database contents are excluded from Git.
+
+| V3 staging target | Address | Serving source / Worker version |
+| --- | --- | --- |
+| API | [Open API](https://yuristim-api-v3-staging.diyorbeknematov28042007.workers.dev/health) | `429d7002…` / `e25325d6-d010-4d70-8966-52af3dca8e17` |
+| Web / Mini App assets | [Open frontend](https://yuristim-frontend-v3-staging.diyorbeknematov28042007.workers.dev) | `28435096…` / `dff0fbf5-e19a-46b4-94e9-1c317cebda88` |
+| Admin | [Open Admin](https://yuristim-admin-v3-staging.diyorbeknematov28042007.workers.dev) | Initial Stage 15 `faf05005…` / `7ef9f811-3ce4-4ef2-81a9-d675e0ccfc04`; latest tracker projection awaits next protected deployment |
+| Bot Worker | [Worker address](https://yuristim-bot-v3-staging.diyorbeknematov28042007.workers.dev) | Initial Stage 15 `faf05005…` / `354d6f2e-8ed0-4ef9-aa83-a813106d7737`; no fresh bot credentials or live webhook configured |
+
+All four workers.dev endpoints are enabled. Frontend/Admin use Service Bindings to the same V3 API. API secrets were retained during redeployment; only names/presence were inspected. API Cron expressions remain `0 19 * * SUN`, `5 * * * *`, `10 19 * * *`, `15 19 * * *`, `25 19 * * *`; these cover weekly credits, maintenance, FX and legal/research lifecycle boundaries, not a completed daily-backup system. Observability/logs and query-string redaction are enabled; traces sample 1%. R2 still returns 403/code 10042, Access reports not enabled, and Queues/Workflows/Vectorize lists are empty. No paid service was activated. GitHub [Quality run #61](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/actions/runs/47670854150) passed for `28435096…`; [Quality run #63](https://github.com/diyorbeknematov28042007-dotcom/Yuristim27.11.2026/actions/runs/47671145930) also passed for the deployed API fix `429d7002…`.
+
+Measured bounded liveness smoke after API redeployment: **24 requests, concurrency 4, 0 failures, p50 16 ms, p95 2,906 ms, max 2,984 ms**. These measurements include this executor's network proxy and are not a capacity/SLA estimate. No AI/provider latency, CPU/memory usage, authenticated load, Queue recovery or RPO/RTO measurement is claimed. SQL read timings and row counts are retained in the database evidence. Frontend entry bundle is 493.12 kB (153.58 kB gzip); Admin entry is 365.67 kB (115.95 kB gzip), with a separate dashboard chunk of 375.80 kB (109.54 kB gzip). These are build sizes, not measured user loading times.
+
+Browser checks use the real deployed assets and API, without route interception, synthetic login, seeded users or development fixtures. They verify 401 protection, rejected foreign origins, keyboard focus, no horizontal overflow, computed-style axe WCAG A/AA checks on anonymous login pages, System Dark and explicit Light override, and production rejection of `?preview=synthetic`. Screenshots show these actual anonymous pages, not an authenticated dashboard. Chromium uses the executor's explicitly configured proxy and trusted local proxy CA; HTTPS validation was not globally disabled. Native Telegram, iOS/Safari, Firefox, screen readers and browser zoom remain untested. A 320 px viewport is reflow evidence, not a complete 400% zoom certification.
+
+| Captured evidence | Frontend | Admin |
+| --- | --- | --- |
+| Desktop Light | [Screenshot](evidence/stage15/browser/desktop-frontend-login.png) | [Screenshot](evidence/stage15/browser/desktop-admin-login.png) |
+| Mobile Light | [Screenshot](evidence/stage15/browser/mobile-frontend-login.png) | [Screenshot](evidence/stage15/browser/mobile-admin-login.png) |
+| Desktop Dark | [Screenshot](evidence/stage15/browser/desktop-frontend-dark.png) | [Screenshot](evidence/stage15/browser/desktop-admin-dark.png) |
+| Mobile Dark | [Screenshot](evidence/stage15/browser/mobile-frontend-dark.png) | [Screenshot](evidence/stage15/browser/mobile-admin-dark.png) |
+
+Tablet/reflow screenshots are in the same [evidence directory](evidence/stage15/browser). Machine-readable evidence: [staging probes](evidence/stage15/staging-results.json), [database checks](evidence/stage15/database.json), [infrastructure](evidence/stage15/infrastructure.json), [recovery](evidence/stage15/recovery.json), [source inventory](evidence/stage15/source-inventory.json), [test summary](evidence/stage15/verification.json). These are test artifacts; this README remains the only primary project document.
+
+| Mandatory production gate | Current decision |
+| --- | --- |
+| Critical/High security closure | Targeted S15 fixes pass; full authenticated/native/operational validation remains open, so release security clearance is incomplete |
+| Mandatory migrations | PASS for V3 staging through 0020; production migration/restore has not been authorized |
+| Real authentication and all-role staging E2E | BLOCKED: fresh staging Telegram/OIDC/Owner setup absent (OA-01–03) |
+| Correct real financial billing | BLOCKED: component pricing/metering and real provider settlement remain B15-02/03 |
+| Primary services and four-platform integration | PARTIAL: real anonymous assets/API available; AI, durable Research, private files/voice and authenticated Bot/native Mini App execution unverified/incomplete |
+| Monitoring and backup | PARTIAL: logs/traces and one local restore verified; alert delivery, durable backup retention and isolated remote restore absent |
+| Staging E2E | PARTIAL: 24 anonymous Chromium checks pass; mandatory authenticated workflows remain blocked |
+| Legal verification | PARTIAL: limited KB and reviewed formula foundations only; unverified calculators/branches remain blocked or review-required |
+| Deployment/rollback plan | Planning recorded in §26.6; production rehearsal, write-freeze/restore policy and Owner release approval still required |
+
+**NO-GO.** B15-01–B15-11 remain explicit software/configuration/legal/operational work. Anonymous browser success does not close those blockers. Payments and the production webhook flag are disabled; PR #13 is still draft and unmerged; production, the production bot, old resources and the independent landing page were not modified. Stage 16 has not started.
 
 ### 26.6 Stage 16 deployment plan (planning only)
 

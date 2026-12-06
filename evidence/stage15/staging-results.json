@@ -1,0 +1,170 @@
+{
+  "checkedAt": "2026-12-06T16:08:45.536Z",
+  "scope": "real V3 staging public/anonymous checks; no authenticated Telegram or AI success claim",
+  "results": [
+    {
+      "path": "/health",
+      "status": 200,
+      "expected": 200,
+      "passed": true,
+      "durationMs": 3496,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/ready",
+      "status": 200,
+      "expected": 200,
+      "passed": true,
+      "durationMs": 196,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/version",
+      "status": 200,
+      "expected": 200,
+      "passed": true,
+      "durationMs": 19,
+      "version": {
+        "application": "0.15.0",
+        "api": "v1",
+        "commit": "429d7002cc71907eb4645d28ba1a2ac837319e36"
+      },
+      "versionMatches": true,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/openapi.json",
+      "status": 200,
+      "expected": 200,
+      "passed": true,
+      "durationMs": 62,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/services",
+      "status": 200,
+      "expected": 200,
+      "passed": true,
+      "durationMs": 263,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/account",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "durationMs": 19,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/admin/panel/dashboard",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "durationMs": 2571,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/financial/balance",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "durationMs": 16,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/ai/models",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "durationMs": 16,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/research/capabilities",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "durationMs": 15,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/interactive/services",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "durationMs": 16,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/lawyers/directory",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "durationMs": 16,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/api/v1/legal/status",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "durationMs": 14,
+      "noStore": true,
+      "validEnvelope": true
+    },
+    {
+      "path": "/stage15-missing",
+      "status": 404,
+      "expected": 404,
+      "passed": true,
+      "durationMs": 15,
+      "noStore": true,
+      "validEnvelope": true
+    }
+  ],
+  "surfaces": [
+    {
+      "name": "frontend",
+      "url": "https://yuristim-frontend-v3-staging.diyorbeknematov28042007.workers.dev",
+      "status": 200,
+      "hasModule": true,
+      "noStore": true,
+      "secureHeaders": true,
+      "passed": true
+    },
+    {
+      "name": "admin",
+      "url": "https://yuristim-admin-v3-staging.diyorbeknematov28042007.workers.dev",
+      "status": 200,
+      "hasModule": true,
+      "noStore": true,
+      "secureHeaders": true,
+      "passed": true
+    }
+  ],
+  "healthSmoke": {
+    "requests": 24,
+    "concurrency": 4,
+    "failures": 0,
+    "p50Ms": 16,
+    "p95Ms": 2906,
+    "maxMs": 2984
+  },
+  "limitations": [
+    "No provider latency, CPU/memory measurement, authenticated load or real Telegram E2E",
+    "Network timings include this executor's proxy path"
+  ]
+}

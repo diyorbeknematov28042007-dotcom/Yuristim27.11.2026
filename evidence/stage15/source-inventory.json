@@ -321,43 +321,43 @@
     },
     {
       "file": "apps/api/src/services/openapi.ts",
-      "line": 153,
+      "line": 171,
       "kind": "capability_or_configuration_guard",
       "excerpt": "\"503\": errorResponse(\"OIDC configuration is unavailable\"),"
     },
     {
       "file": "apps/api/src/services/openapi.ts",
-      "line": 365,
+      "line": 383,
       "kind": "capability_or_configuration_guard",
       "excerpt": "\"503\": errorResponse(\"Provider, pricing or usage unavailable\"),"
     },
     {
       "file": "apps/api/src/services/openapi.ts",
-      "line": 382,
+      "line": 400,
       "kind": "capability_or_configuration_guard",
       "excerpt": "\"503\": errorResponse(\"Provider or pricing unavailable\"),"
     },
     {
       "file": "apps/api/src/services/openapi.ts",
-      "line": 405,
+      "line": 423,
       "kind": "capability_or_configuration_guard",
       "excerpt": "responses: { \"403\": errorResponse(\"Private R2 storage is unavailable\") },"
     },
     {
       "file": "apps/api/src/services/openapi.ts",
-      "line": 567,
+      "line": 585,
       "kind": "capability_or_configuration_guard",
       "excerpt": "responses: { \"403\": errorResponse(\"Private R2 storage is unavailable\") },"
     },
     {
       "file": "apps/api/src/services/openapi.ts",
-      "line": 774,
+      "line": 792,
       "kind": "capability_or_configuration_guard",
       "excerpt": "\"503\": errorResponse(\"OpenAI, pricing or durable execution unavailable\"),"
     },
     {
       "file": "apps/api/src/services/openapi.ts",
-      "line": 830,
+      "line": 848,
       "kind": "capability_or_configuration_guard",
       "excerpt": "responses: { \"403\": errorResponse(\"Private R2 storage unavailable\") },"
     },
