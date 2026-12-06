@@ -14,10 +14,7 @@
     "temporarySetupSecretRemoved": true
   },
   "r2": {
-    "buckets": [
-      "yuristim-files-v3-staging",
-      "yuristim-backups-v3-staging"
-    ],
+    "buckets": ["yuristim-files-v3-staging", "yuristim-backups-v3-staging"],
     "storageClass": "Standard",
     "managedPublicDisabled": true,
     "retentionDays": {
@@ -29,23 +26,20 @@
   "migrations": {
     "appliedCount": 22,
     "database": "yuristim-db-v3-staging",
-    "added": [
-      "0021_private_storage_operations.sql",
-      "0022_verified_calendar_2026.sql"
-    ],
+    "added": ["0021_private_storage_operations.sql", "0022_verified_calendar_2026.sql"],
     "preMigrationBookmarks": [
       "00000112-00000000-00005139-e16f064b7fd178a91b3896ba9b6e4e3c",
       "00000112-00000002-00005139-c7f377467bfe6f9d4d30e54cd638b17e"
     ]
   },
   "localTests": {
-    "api": 151,
+    "api": 154,
     "design": 15,
     "frontend": 11,
     "bot": 12,
     "admin": 10,
     "workflow": 8,
-    "total": 207
+    "total": 210
   },
   "localGates": {
     "format": "passed",
@@ -68,5 +62,35 @@
   ],
   "researchEnabled": false,
   "productionDeployed": false,
-  "stage16Started": false
+  "stage16Started": false,
+  "codeCommits": {
+    "integration": "c4034b055e50381ffca5a1aa2d6cee4a0c65c24d",
+    "operations": "420a3a4addb2629e0104fd29613536bac2041b24"
+  },
+  "realR2EncryptedRoundtrip": {
+    "files": true,
+    "backups": true,
+    "probeObjectsDeleted": true,
+    "accountDataTouched": false,
+    "temporarySecretRemoved": true
+  },
+  "realMonitoring": {
+    "foreignKeys": "passed",
+    "ledger": "passed",
+    "durableTasks": "passed",
+    "dailyBackup": "blocked",
+    "backupFreshness": "blocked"
+  },
+  "realOidcStart": {
+    "frontend": 200,
+    "admin": 200,
+    "secureStateCookie": true,
+    "consentAndCallbackVerified": false
+  },
+  "anonymousBrowser": {
+    "passed": 24,
+    "total": 24,
+    "tlsValidationDisabled": false,
+    "proxyCAImportedLocally": true
+  }
 }
