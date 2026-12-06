@@ -41,7 +41,11 @@ export const Sidebar = ({
         collapsed ? "justify-center" : "justify-between",
       )}
     >
-      <YuristimLogo src={logoSrc} fallback="text" className={cn(collapsed && "sr-only")} />
+      <YuristimLogo
+        src={logoSrc}
+        fallback="text"
+        className={cn("size-10 shrink-0", collapsed && "sr-only")}
+      />
       {onCollapsedChange === undefined ? null : (
         <Button
           variant="ghost"
