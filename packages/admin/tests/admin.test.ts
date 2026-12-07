@@ -23,9 +23,9 @@ describe("admin authorization policy", () => {
     expect(
       developmentStages.filter((stage) => stage.status === "accepted").slice(-1)[0],
     ).toMatchObject({
-      number: 13,
-      pullRequest: 11,
+      number: 14,
+      pullRequest: 12,
     });
-    expect(developmentStages[13]?.status).toBe("in_progress");
+    expect(developmentStages[14]?.status).toBe("in_progress");
   });
 });

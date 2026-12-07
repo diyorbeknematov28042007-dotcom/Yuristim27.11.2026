@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-07",
+  "timezone": "Asia/Tashkent",
+  "productionReadiness": "NO-GO",
+  "realTelegram": {
+    "identity": "Yuristim_webbot",
+    "identityVerified": true,
+    "webhookVerified": true,
+    "commandsConfigured": 7,
+    "pendingUpdatesDropped": false,
+    "ownerStartReplyConfirmed": true,
+    "realAccountCount": 1,
+    "completedUpdateCount": 1,
+    "temporarySetupSecretRemoved": true
+  },
+  "r2": {
+    "buckets": ["yuristim-files-v3-staging", "yuristim-backups-v3-staging"],
+    "storageClass": "Standard",
+    "managedPublicDisabled": true,
+    "retentionDays": {
+      "private": 30,
+      "exports": 1,
+      "daily": 30
+    }
+  },
+  "migrations": {
+    "appliedCount": 22,
+    "database": "yuristim-db-v3-staging",
+    "added": ["0021_private_storage_operations.sql", "0022_verified_calendar_2026.sql"],
+    "preMigrationBookmarks": [
+      "00000112-00000000-00005139-e16f064b7fd178a91b3896ba9b6e4e3c",
+      "00000112-00000002-00005139-c7f377467bfe6f9d4d30e54cd638b17e"
+    ]
+  },
+  "localTests": {
+    "api": 163,
+    "design": 15,
+    "frontend": 24,
+    "bot": 12,
+    "admin": 10,
+    "workflow": 8,
+    "total": 232
+  },
+  "localGates": {
+    "format": "passed",
+    "lint": "passed with 6 GiB Node heap; default 2 GiB exhausted",
+    "typecheck": "passed",
+    "build": "passed",
+    "secretScan": "passed",
+    "dependencies": "no known vulnerabilities"
+  },
+  "notVerified": [
+    "All-role authenticated E2E",
+    "full native feature/account-switching E2E and opening latency",
+    "real AI invoices/component pricing",
+    "durable real provider recovery",
+    "alert delivery",
+    "authenticated load/CPU/memory"
+  ],
+  "researchEnabled": false,
+  "productionDeployed": false,
+  "stage16Started": false,
+  "codeCommits": {
+    "integration": "c4034b055e50381ffca5a1aa2d6cee4a0c65c24d",
+    "operations": "420a3a4addb2629e0104fd29613536bac2041b24",
+    "backupRecovery": "70d815cb27c85fb7f5b9a81dc833ab28ec9cdf70",
+    "miniAppHmac": "50ac96ba18ed183d054a73af2e473d3051d0ba70",
+    "nativeReadiness": "05cb7f479043f743ee70e53246e745066db60232",
+    "asyncNativeStartup": "4254657982f96f3fa116b3eabeaa0f485538c934",
+    "startupTiming": "570884594feeb5ee6bff51808a0dc7b8503712ee"
+  },
+  "realR2EncryptedRoundtrip": {
+    "files": true,
+    "backups": true,
+    "probeObjectsDeleted": true,
+    "accountDataTouched": false,
+    "temporarySecretRemoved": true
+  },
+  "realMonitoring": {
+    "foreignKeys": "passed",
+    "ledger": "passed",
+    "durableTasks": "passed",
+    "dailyBackup": "passed",
+    "backupFreshness": "passed",
+    "scheduledCronObservedAt": "2026-12-07T11:20:00Z",
+    "scheduledCronTimestampPrecision": "minute"
+  },
+  "realOidcStart": {
+    "frontend": 200,
+    "admin": 200,
+    "secureStateCookie": true,
+    "consentAndCallbackVerified": true
+  },
+  "anonymousBrowser": {
+    "passed": 24,
+    "total": 24,
+    "tlsValidationDisabled": false,
+    "proxyCAImportedLocally": true,
+    "frontendCommit": "4254657982f96f3fa116b3eabeaa0f485538c934",
+    "rerunAfterAsyncStartup": true
+  },
+  "realWebAuthentication": {
+    "ownerConfirmed": true,
+    "activeWebSessions": 1,
+    "activeBotSessions": 1,
+    "accountCount": 1,
+    "sharedWebBotAccounts": 1,
+    "consumedOidcChallenges": 1,
+    "adminBootstrap": "configured_for_explicit_verified_owner_identity",
+    "totpVerified": true
+  },
+  "realAdminAuthentication": {
+    "ownerConfirmedPanelEntry": true,
+    "confirmedTotpCredentials": 1,
+    "elevatedOwnerSessions": 1,
+    "ownerCount": 1,
+    "allRoleE2eVerified": false
+  },
+  "backupRequiredPermission": "Account D1 Edit / API D1 Write; earlier Read instruction corrected using official Cloudflare guidance",
+  "ownerAudit": {
+    "existingGrantObservedWithoutHistoricalFabrication": true,
+    "newTransactionalGrantAuditConcurrentTest": "passed"
+  },
+  "realBackupRecovery": "passed_local_and_isolated_remote_v2",
+  "realMiniApp": {
+    "ownerConfirmedLaunch": true,
+    "freshInitDataSessionVerified": true,
+    "mainMiniAppBotFatherSetup": "correct_url_configured_prior_flow_native_authentication_verified_new_fast_flow_acceptance_pending",
+    "physicalDeviceStartup": "Owner clarifies opening takes more than 30 seconds",
+    "emulatedNativeBridge": {
+      "readySignal": true,
+      "expandSignal": true,
+      "invalidSignatureRejected": true,
+      "status": 401,
+      "realNativeAcceptance": false
+    },
+    "latestSessionInventory": {
+      "checkedAt": "2026-12-07T13:39:40.654Z",
+      "miniAppSessions": 1,
+      "freshInitDataVerified": true,
+      "ownerAccount": true,
+      "sharedWebBotMiniAccount": true
+    },
+    "remediation": {
+      "apiDeployed": true,
+      "frontendDeployed": true,
+      "invalidAndMissingDataRecoveryBrowserCasesPassed": 2,
+      "physicalOwnerRetest": "native login succeeded; 30+ second opening under measurement",
+      "asyncNativeStartupDeployed": true,
+      "controlledStartupBrowserCasesPassed": 4
+    }
+  },
+  "supersededByStartupCheckpoint": "startup-performance-2026-12-08.json"
+}

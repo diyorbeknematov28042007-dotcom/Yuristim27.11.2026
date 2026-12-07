@@ -12,3 +12,7 @@ coverage/
 *.log
 worker-configuration.d.ts
 .DS_Store
+
+playwright-report/
+test-results/
+.stage15-private/

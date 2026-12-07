@@ -1096,6 +1096,7 @@ export class D1FinancialRepository {
     reservationId: string;
     accountId: string;
     actualUnits: number;
+    actualDirectCostMicroUzs?: number;
     consentToAdditionalCharge: boolean;
     idempotencyKey: string;
     requestHash: string;
@@ -1110,7 +1111,10 @@ export class D1FinancialRepository {
         actualMicrocredits: reservation.actual_microcredits ?? 0,
       };
     }
-    const directCost = reservation.unit_cost_micro_uzs_snapshot * input.actualUnits;
+    const directCost =
+      input.actualDirectCostMicroUzs ??
+      reservation.unit_cost_micro_uzs_snapshot * input.actualUnits;
+    assertSafeNonNegative(directCost, "actualDirectCostMicroUzs");
     const actual = directCost * reservation.markup_multiplier_snapshot;
     if (!Number.isSafeInteger(actual) || !Number.isSafeInteger(directCost)) {
       throw new AppError("VALIDATION_ERROR", "Actual cost exceeds safe integer range");
@@ -1289,6 +1293,7 @@ export class D1FinancialRepository {
           .prepare(
             `SELECT id, account_id FROM credit_reservations
              WHERE status = 'active' AND expires_at <= ?1
+             AND NOT EXISTS (SELECT 1 FROM research_jobs j JOIN durable_tasks t ON t.kind='research' AND t.entity_id=j.id AND t.account_id=j.account_id WHERE j.reservation_id=credit_reservations.id AND t.step IN ('provider_started','provider_result') AND t.status<>'completed')
              ORDER BY expires_at LIMIT 100`,
           )
           .bind(now.toISOString())
@@ -2051,11 +2056,26 @@ export class D1FinancialRepository {
       () =>
         this.database
           .prepare(
-            `SELECT account_id, id AS bucket_id FROM credit_buckets
-            WHERE initial_microcredits <> available_microcredits + reserved_microcredits +
-              consumed_microcredits + expired_microcredits
-              OR available_microcredits < 0 OR reserved_microcredits < 0
-            LIMIT 100`,
+            `WITH ledger AS (
+               SELECT bucket_id, SUM(available_delta) AS available,
+                 SUM(reserved_delta) AS reserved, SUM(consumed_delta) AS consumed,
+                 SUM(expired_delta) AS expired
+               FROM financial_ledger_entries GROUP BY bucket_id
+             )
+             SELECT b.account_id, b.id AS bucket_id FROM credit_buckets b
+             LEFT JOIN ledger l ON l.bucket_id = b.id
+             WHERE b.initial_microcredits <> b.available_microcredits + b.reserved_microcredits +
+                 b.consumed_microcredits + b.expired_microcredits
+               OR b.available_microcredits <> COALESCE(l.available, 0)
+               OR b.reserved_microcredits <> COALESCE(l.reserved, 0)
+               OR b.consumed_microcredits <> COALESCE(l.consumed, 0)
+               OR b.expired_microcredits <> COALESCE(l.expired, 0)
+             UNION
+             SELECT l.account_id, l.bucket_id FROM financial_ledger_entries l
+             JOIN credit_buckets b ON b.id = l.bucket_id
+             JOIN financial_operations o ON o.id = l.operation_id
+             WHERE l.account_id <> b.account_id OR l.account_id <> o.account_id
+             LIMIT 100`,
           )
           .all<{ account_id: string; bucket_id: string }>(),
       this.policy,

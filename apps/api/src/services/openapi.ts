@@ -38,7 +38,7 @@ export const openApiDocument = {
   openapi: "3.1.0",
   info: {
     title: "Yuristim Backend API",
-    version: "0.14.0",
+    version: "0.15.0",
     description:
       "Yuristim V3 API including the TOTP-gated Stage 14 Admin Panel, existing product services and fail-closed integration boundaries.",
   },
@@ -148,8 +148,26 @@ export const openApiDocument = {
     "/api/v1/auth/web/start": {
       post: {
         operationId: "startTelegramWebAuthentication",
+        requestBody: {
+          required: false,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  redirectUri: {
+                    type: "string",
+                    format: "uri",
+                    description: "Exact server-allowlisted Web or Admin callback",
+                  },
+                },
+              },
+            },
+          },
+        },
         responses: {
           "200": response("Telegram OIDC authorization with PKCE", { type: "object" }),
+          "403": errorResponse("Callback is not allowlisted"),
           "503": errorResponse("OIDC configuration is unavailable"),
         },
       },

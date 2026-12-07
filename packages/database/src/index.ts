@@ -10,6 +10,9 @@ export interface FeatureFlagRepository {
 }
 
 const falseFlagSnapshot = (): FeatureFlagSnapshot => ({
+  private_storage: false,
+  durable_research: false,
+  operational_monitoring: false,
   ai_provider_execution: false,
   research_execution: false,
   research_workspace: false,

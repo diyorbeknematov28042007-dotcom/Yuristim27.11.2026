@@ -23,11 +23,6 @@ const reserveSchema = estimateSchema.extend({
   reservationTtlSeconds: z.number().int().min(60).max(86_400).default(3_600),
 });
 
-const settleSchema = z.object({
-  actualUnits: z.number().int().nonnegative().max(1_000_000_000),
-  consentToAdditionalCharge: z.boolean().default(false),
-});
-
 const promoSchema = z.object({ code: z.string().trim().min(4).max(32) });
 const referralSchema = z.object({ code: z.string().trim().min(6).max(16) });
 
@@ -146,51 +141,16 @@ financialRoutes.get("/reservations/:reservationId", async (context) => {
   );
 });
 
-financialRoutes.post(
-  "/reservations/:reservationId/settle",
-  activeAccountMiddleware,
-  async (context) => {
-    await flagEnabled(context, "financial_reservations");
-    const principal = principalOf(context);
-    const idempotencyKey = requireIdempotencyKey(context);
-    const input = validateInput(settleSchema, await parseJsonBody(context.req.raw));
-    const reservationId = context.req.param("reservationId");
-    const requestHash = await sha256Hex(
-      JSON.stringify({ reservationId, accountId: principal.accountId, ...input }),
+// Usage, settlement and release are service-owned. A session may never supply
+// actual usage or cancel a reservation while a provider may still be running.
+for (const action of ["settle", "cancel"] as const) {
+  financialRoutes.post(`/reservations/:reservationId/${action}`, activeAccountMiddleware, () => {
+    throw new AppError(
+      "FORBIDDEN",
+      "Reservation settlement and release require the owning service",
     );
-    const result = await financialRepositoryFor(context).settleReservation({
-      reservationId,
-      accountId: principal.accountId,
-      actualUnits: input.actualUnits,
-      consentToAdditionalCharge: input.consentToAdditionalCharge,
-      idempotencyKey,
-      requestHash,
-      now: new Date().toISOString(),
-    });
-    return context.json(successResponse(result, context.get("requestId")));
-  },
-);
-
-financialRoutes.post(
-  "/reservations/:reservationId/cancel",
-  activeAccountMiddleware,
-  async (context) => {
-    const principal = principalOf(context);
-    const idempotencyKey = requireIdempotencyKey(context);
-    const reservationId = context.req.param("reservationId");
-    const requestHash = await sha256Hex(
-      JSON.stringify({ reservationId, accountId: principal.accountId, action: "cancel" }),
-    );
-    const result = await financialRepositoryFor(context).cancelReservation({
-      reservationId,
-      accountId: principal.accountId,
-      idempotencyKey,
-      requestHash,
-      now: new Date().toISOString(),
-    });
-    return context.json(successResponse(result, context.get("requestId")));
-  },
-);
+  });
+}
 
 financialRoutes.post("/promos/redeem", activeAccountMiddleware, async (context) => {
   await flagEnabled(context, "promo_redemption");

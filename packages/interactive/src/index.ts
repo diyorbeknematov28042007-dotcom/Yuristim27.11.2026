@@ -450,13 +450,18 @@ const parseDate = (value: unknown): Date => {
 const dateOnly = (date: Date): string => date.toISOString().slice(0, 10);
 const addDays = (date: Date, days: number): Date =>
   new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + days));
-const isRestDay = (date: Date, holidays: ReadonlySet<string>): boolean =>
-  date.getUTCDay() === 0 || date.getUTCDay() === 6 || holidays.has(dateOnly(date));
-
+export type CalendarSnapshot = {
+  id: string;
+  workweek: 5 | 6;
+  validFrom: string;
+  validTo: string;
+  sources: string[];
+  overrides: Record<string, boolean>;
+};
 export const calculateDeadline = (
   input: Record<string, unknown>,
   rule: RuleSnapshot,
-  holidays: string[],
+  holidays: string[] | CalendarSnapshot,
 ): CalculationOutput => {
   if (
     !ruleBoolean(rule.formula, "startsNextDay") ||
@@ -468,14 +473,24 @@ export const calculateDeadline = (
   const start = parseDate(input.startDate);
   const amount = positiveInteger(input.amount, "amount", 10_000);
   const unit = String(input.unit);
-  const holidaySet = new Set(holidays);
+  const calendar = Array.isArray(holidays) ? null : holidays;
+  const holidaySet = new Set(Array.isArray(holidays) ? holidays : []);
+  const restDay = (date: Date): boolean => {
+    const override = calendar?.overrides[dateOnly(date)];
+    if (override !== undefined) return !override;
+    return (
+      date.getUTCDay() === 0 ||
+      (date.getUTCDay() === 6 && calendar?.workweek !== 6) ||
+      holidaySet.has(dateOnly(date))
+    );
+  };
   let end: Date;
   if (unit === "business_days") {
     end = start;
     let remaining = amount;
     while (remaining > 0) {
       end = addDays(end, 1);
-      if (!isRestDay(end, holidaySet)) remaining -= 1;
+      if (!restDay(end)) remaining -= 1;
     }
   } else if (unit === "days") {
     end = addDays(start, amount);
@@ -497,7 +512,7 @@ export const calculateDeadline = (
       ? nonNegativeNumber(input.suspendedDays, "suspendedDays", 10_000)
       : 0;
   end = addDays(end, Math.trunc(suspendedDays));
-  while (isRestDay(end, holidaySet)) end = addDays(end, 1);
+  while (restDay(end)) end = addDays(end, 1);
   const base = baseResult(
     "deadline",
     "calculate",
@@ -505,18 +520,26 @@ export const calculateDeadline = (
     rule,
     [],
     [
-      "Toshkent vaqt mintaqasi va tasdiqlangan dam olish/bayram kalendari qo‘llanadi.",
+      "Oddiy ish haftasi kalendari qo‘llanadi; sud yoki maxsus ish tartibi alohida tekshirilishi kerak.",
       "Sud muddatni tiklashi, to‘xtatishi yoki alohida tartib belgilashi mumkin.",
     ],
   );
   return {
     ...base,
-    status: holidays.length === 0 ? "requires_professional_review" : "calculated",
+    status: "requires_professional_review",
     values: {
       startDate: dateOnly(start),
       endDate: dateOnly(end),
       timezone: "Asia/Tashkent",
       suspendedDays: Math.trunc(suspendedDays),
+      calendarId: calendar?.id ?? null,
+      calendarVerified:
+        calendar !== null &&
+        dateOnly(start) >= calendar.validFrom &&
+        dateOnly(end) <= calendar.validTo,
+      workweek: calendar?.workweek ?? 5,
+      calendarCoverage: calendar ? `${calendar.validFrom}/${calendar.validTo}` : "unverified",
+      calendarSources: calendar?.sources.map((url) => ({ url })) ?? [],
     },
     formula:
       "period starts on the next day; nonexistent month day becomes month-end; non-working end day rolls forward",

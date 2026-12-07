@@ -1,0 +1,73 @@
+{
+  "checkedAt": "2026-12-07T12:40:58.341Z",
+  "scope": "controlled browser failures against real V3 staging with an emulated iOS bridge; not a physical Telegram authentication",
+  "frontendCommit": "4254657982f96f3fa116b3eabeaa0f485538c934",
+  "sdkSha256": "baa788a6f686f4238db1b82ce8e76470930af7411b18b521ebb95a2c1480a267",
+  "results": [
+    {
+      "scenario": "external_telegram_blocked",
+      "passed": true,
+      "nativeReadyEmitted": true,
+      "requests": [
+        {
+          "path": "/telegram-sdk/baa788a6f686f423.js",
+          "status": 200
+        },
+        {
+          "path": "/api/v1/account",
+          "status": 401
+        },
+        {
+          "path": "/api/v1/auth/telegram/mini-app",
+          "status": 401
+        }
+      ],
+      "pageErrors": [],
+      "externalBrowserRequests": [],
+      "recoveryVisible": false,
+      "screenshot": "evidence/stage15/browser/external_telegram_blocked.png"
+    },
+    {
+      "scenario": "same_origin_sdk_stalled",
+      "passed": true,
+      "nativeReadyEmitted": true,
+      "requests": [],
+      "pageErrors": [],
+      "externalBrowserRequests": [],
+      "recoveryVisible": true,
+      "screenshot": "evidence/stage15/browser/same_origin_sdk_stalled.png"
+    },
+    {
+      "scenario": "same_origin_sdk_failed",
+      "passed": true,
+      "nativeReadyEmitted": true,
+      "requests": [
+        {
+          "path": "/telegram-sdk/baa788a6f686f423.js",
+          "status": 503
+        }
+      ],
+      "pageErrors": [],
+      "externalBrowserRequests": [],
+      "recoveryVisible": true,
+      "screenshot": "evidence/stage15/browser/same_origin_sdk_failed.png"
+    },
+    {
+      "scenario": "main_bundle_failed",
+      "passed": true,
+      "nativeReadyEmitted": true,
+      "requests": [
+        {
+          "path": "/telegram-sdk/baa788a6f686f423.js",
+          "status": 200
+        }
+      ],
+      "pageErrors": [],
+      "externalBrowserRequests": [],
+      "recoveryVisible": true,
+      "screenshot": "evidence/stage15/browser/main_bundle_failed.png"
+    }
+  ],
+  "ownerPhysicalDeviceRetest": "pending",
+  "productionReadiness": "NO-GO"
+}

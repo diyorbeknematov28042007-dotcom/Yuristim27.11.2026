@@ -1,0 +1,10 @@
+{
+  "checkedAt": "2026-12-07T12:31:01.917Z",
+  "scope": "controlled external SDK delay against real staging; not proof of Owner network cause",
+  "state": {
+    "documentState": "loading",
+    "rootExists": false,
+    "rootText": null,
+    "readyEmitted": false
+  }
+}

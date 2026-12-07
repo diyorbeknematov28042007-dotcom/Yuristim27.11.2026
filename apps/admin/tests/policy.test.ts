@@ -14,7 +14,7 @@ describe("admin application policy boundaries", () => {
 
   it("keeps the browser on the same-origin API service binding", () => {
     expect(worker).toContain('url.pathname.startsWith("/api/")');
-    expect(worker).toContain('headers.delete("origin")');
+    expect(worker).toContain("proxyBrowserApi(request, env.API)");
     expect(worker).not.toMatch(/api[_-]?key|secret/i);
   });
 

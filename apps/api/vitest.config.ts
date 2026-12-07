@@ -11,6 +11,7 @@ export default defineConfig({
       return {
         wrangler: { configPath: path.resolve(import.meta.dirname, "wrangler.jsonc") },
         miniflare: {
+          r2Buckets: ["PRIVATE_FILES", "BACKUPS"],
           bindings: {
             TEST_MIGRATIONS: migrations,
             TELEGRAM_BOT_TOKEN: "synthetic-telegram-bot-token-for-tests-only",
@@ -22,6 +23,7 @@ export default defineConfig({
             TELEGRAM_OIDC_REDIRECT_URI: "https://example.test/auth/telegram/callback",
             GEMINI_API_KEY: "synthetic-gemini-api-key-for-tests-only",
             GEMINI_API_BASE_URL: "https://gemini.test/v1beta",
+            STAGING_OPERATIONS_TOKEN: "synthetic-staging-storage-operations-secret",
             AI_OPS_PROBE_TOKEN: "synthetic-ops-probe-token-that-is-long-enough",
           },
         },

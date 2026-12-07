@@ -1,0 +1,70 @@
+{
+  "verifiedAt": "2026-12-07T11:27:36.227Z",
+  "scope": "Yuristim V3 staging only",
+  "codeCommit": "70d815cb27c85fb7f5b9a81dc833ab28ec9cdf70",
+  "productionReadiness": "NO-GO",
+  "artifact": {
+    "format": "d1-recovery-sql-v2",
+    "bucket": "yuristim-backups-v3-staging",
+    "prefix": "daily/2026-12-06/7061055e-dd40-458a-b8ae-f21976d86eba",
+    "bytes": 183760,
+    "sha256": "ab0757d29a63b86d86bcfd1bb1587a961e859b2318805ca7c9044c3197f6bcf2",
+    "encrypted": true,
+    "triggerCount": 71
+  },
+  "earlierIncompleteArtifact": {
+    "bytes": 161947,
+    "sha256": "c2fcccfc157156fdd32ea538fb923a434df9058e3de785ce8106868a8404bbda",
+    "restoredTriggers": 0,
+    "sourceTriggers": 71,
+    "acceptedAsRecoveryBackup": false
+  },
+  "remoteRestore": {
+    "database": "762637c3-7c49-402d-b5b7-126a42ce3654",
+    "name": "yuristim-restore-v3-staging-20261207",
+    "comparedTables": 120,
+    "expectedRows": 306,
+    "tableCountMismatches": 0,
+    "foreignKeyViolations": 0,
+    "triggers": 71,
+    "migrations": 22,
+    "fts": 6,
+    "quickCheck": "ok"
+  },
+  "cleanup": {
+    "guards": {
+      "audit_events": true,
+      "financial_ledger_entries": true
+    },
+    "deleted": true,
+    "absentFromActiveInventory": true,
+    "sourceForeignKeyViolations": 0,
+    "sourceAccounts": 1,
+    "cleanupOnlyOwnedRestoreDatabase": true
+  },
+  "rawSqlCommitted": false,
+  "secretsCommitted": false,
+  "limitations": [
+    "Single small snapshot; no capacity or formal RTO/RPO certification",
+    "External alert delivery and retention/privacy signoff remain open",
+    "Remote deletion means absent from active Cloudflare inventory; physical provider erasure was not asserted"
+  ],
+  "localRestore": {
+    "restored": true,
+    "integrity": "ok",
+    "foreignKeyViolations": 0,
+    "objects": {
+      "index": 186,
+      "table": 126,
+      "trigger": 71
+    },
+    "migrations": 22,
+    "accounts": 1,
+    "ftsRows": 6,
+    "guards": {
+      "auditImmutable": true,
+      "ledgerImmutable": true
+    },
+    "ledgerMismatches": 0
+  }
+}

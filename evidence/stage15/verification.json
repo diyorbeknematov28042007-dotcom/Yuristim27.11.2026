@@ -1,0 +1,415 @@
+{
+  "checkedAt": "2026-12-06T16:12:08.569550+00:00",
+  "productionReadiness": "NO-GO",
+  "scope": "Local synthetic runtime regressions plus real anonymous V3 staging browser/HTTP checks; authenticated Telegram, provider billing, native-device and operational gates remain open.",
+  "sourceCommits": {
+    "api": "429d7002cc71907eb4645d28ba1a2ac837319e36",
+    "frontend": "28435096fc98adddb8acb739846acccf2f9e5ab2",
+    "adminAndBot": "faf05005491da75f63382d85ba3f6c87b5f2dbf9"
+  },
+  "automatedTests": {
+    "api": 139,
+    "design": 15,
+    "frontend": 11,
+    "bot": 8,
+    "admin": 10,
+    "workflow": 8,
+    "total": 191,
+    "integrationSubset": 84,
+    "securitySubset": 27,
+    "subsetNote": "Integration/security are included in API, not additional totals."
+  },
+  "browser": {
+    "engine": "Chromium",
+    "network": "Explicit executor proxy; trusted executor CA, HTTPS validation retained",
+    "stats": {
+      "startTime": "2026-12-06T16:09:09.039Z",
+      "duration": 133232.024,
+      "expected": 24,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "tests": [
+      {
+        "title": "frontend: real anonymous backend, keyboard, reflow, screenshot and axe",
+        "project": "desktop",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 11452
+          }
+        ]
+      },
+      {
+        "title": "frontend: real anonymous backend, keyboard, reflow, screenshot and axe",
+        "project": "tablet",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 9011
+          }
+        ]
+      },
+      {
+        "title": "frontend: real anonymous backend, keyboard, reflow, screenshot and axe",
+        "project": "mobile",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 10955
+          }
+        ]
+      },
+      {
+        "title": "frontend: real anonymous backend, keyboard, reflow, screenshot and axe",
+        "project": "reflow",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 8379
+          }
+        ]
+      },
+      {
+        "title": "frontend: external origin rejected at public proxy",
+        "project": "desktop",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 3419
+          }
+        ]
+      },
+      {
+        "title": "frontend: external origin rejected at public proxy",
+        "project": "tablet",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 2967
+          }
+        ]
+      },
+      {
+        "title": "frontend: external origin rejected at public proxy",
+        "project": "mobile",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 2943
+          }
+        ]
+      },
+      {
+        "title": "frontend: external origin rejected at public proxy",
+        "project": "reflow",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 2522
+          }
+        ]
+      },
+      {
+        "title": "admin: real anonymous backend, keyboard, reflow, screenshot and axe",
+        "project": "desktop",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 6675
+          }
+        ]
+      },
+      {
+        "title": "admin: real anonymous backend, keyboard, reflow, screenshot and axe",
+        "project": "tablet",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 6298
+          }
+        ]
+      },
+      {
+        "title": "admin: real anonymous backend, keyboard, reflow, screenshot and axe",
+        "project": "mobile",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 7001
+          }
+        ]
+      },
+      {
+        "title": "admin: real anonymous backend, keyboard, reflow, screenshot and axe",
+        "project": "reflow",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 6529
+          }
+        ]
+      },
+      {
+        "title": "admin: external origin rejected at public proxy",
+        "project": "desktop",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 3188
+          }
+        ]
+      },
+      {
+        "title": "admin: external origin rejected at public proxy",
+        "project": "tablet",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 2379
+          }
+        ]
+      },
+      {
+        "title": "admin: external origin rejected at public proxy",
+        "project": "mobile",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 2357
+          }
+        ]
+      },
+      {
+        "title": "admin: external origin rejected at public proxy",
+        "project": "reflow",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 2443
+          }
+        ]
+      },
+      {
+        "title": "frontend: production bundle honors system and explicit theme preferences",
+        "project": "desktop",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 6523
+          }
+        ]
+      },
+      {
+        "title": "frontend: production bundle honors system and explicit theme preferences",
+        "project": "tablet",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 7112
+          }
+        ]
+      },
+      {
+        "title": "frontend: production bundle honors system and explicit theme preferences",
+        "project": "mobile",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 6176
+          }
+        ]
+      },
+      {
+        "title": "frontend: production bundle honors system and explicit theme preferences",
+        "project": "reflow",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 6046
+          }
+        ]
+      },
+      {
+        "title": "admin: production bundle honors system and explicit theme preferences",
+        "project": "desktop",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 4082
+          }
+        ]
+      },
+      {
+        "title": "admin: production bundle honors system and explicit theme preferences",
+        "project": "tablet",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 3204
+          }
+        ]
+      },
+      {
+        "title": "admin: production bundle honors system and explicit theme preferences",
+        "project": "mobile",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 4770
+          }
+        ]
+      },
+      {
+        "title": "admin: production bundle honors system and explicit theme preferences",
+        "project": "reflow",
+        "expectedStatus": "passed",
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 3907
+          }
+        ]
+      }
+    ],
+    "screenshots": [
+      {
+        "path": "evidence/stage15/browser/desktop-admin-dark.png",
+        "sha256": "c9ec1269c375ebbbb16a40f98198e1f0780900d5a59ebac8c3754ba879a6f915",
+        "bytes": 125128
+      },
+      {
+        "path": "evidence/stage15/browser/desktop-admin-login.png",
+        "sha256": "0172e403cc18056d2ab9d9175534778eb9f6b4cdf4bbc7c589fe31b961b24245",
+        "bytes": 140997
+      },
+      {
+        "path": "evidence/stage15/browser/desktop-frontend-dark.png",
+        "sha256": "f904e2593729764ccdbcd8d624666d50c1a3342cc386c34b1606f8b23c448921",
+        "bytes": 129343
+      },
+      {
+        "path": "evidence/stage15/browser/desktop-frontend-login.png",
+        "sha256": "d32ccb5992cc86009e0f339e185c0db6b76c2306d97ab054dc154d8d34b11ac3",
+        "bytes": 103901
+      },
+      {
+        "path": "evidence/stage15/browser/mobile-admin-dark.png",
+        "sha256": "178cf165d3cccd77e93eed9a6f0a3eef22e725f761828ce68455349038f6ae52",
+        "bytes": 60023
+      },
+      {
+        "path": "evidence/stage15/browser/mobile-admin-login.png",
+        "sha256": "f91dff79f68630fd2b2727d03d256747720e3e13ca722bd901568b6ec634b593",
+        "bytes": 67189
+      },
+      {
+        "path": "evidence/stage15/browser/mobile-frontend-dark.png",
+        "sha256": "17d0951af647e66d1b5ae3ba614daefca4406e6bdcf6c3738c702d0d20100343",
+        "bytes": 54188
+      },
+      {
+        "path": "evidence/stage15/browser/mobile-frontend-login.png",
+        "sha256": "dd5d55f8a7bf4056cdc9849d0cd01201343dcc06c252c6f4ec7fc63047b661bf",
+        "bytes": 50113
+      },
+      {
+        "path": "evidence/stage15/browser/reflow-admin-dark.png",
+        "sha256": "91f1ff2081055253be8fc4c82f460957cf13fb181de6d6af1c4bf9c14212cca5",
+        "bytes": 53744
+      },
+      {
+        "path": "evidence/stage15/browser/reflow-admin-login.png",
+        "sha256": "08d41ab5a42fe720f885a40753570c16bd5ea3d4b3a7ea2bef0812a6604daf24",
+        "bytes": 59439
+      },
+      {
+        "path": "evidence/stage15/browser/reflow-frontend-dark.png",
+        "sha256": "ef06a8b0d97e9e44ba313133ccc104e5a1ae2930678d0b47e513dadf485aebde",
+        "bytes": 49943
+      },
+      {
+        "path": "evidence/stage15/browser/reflow-frontend-login.png",
+        "sha256": "d27b6519658d390422298bf862a890c70bac1e36384b997957f1516de42a409b",
+        "bytes": 46469
+      },
+      {
+        "path": "evidence/stage15/browser/tablet-admin-dark.png",
+        "sha256": "7dd2d7e90c8883915b5c8ecb942989b92c8c194fe8196dd3d6727d227b85303c",
+        "bytes": 97243
+      },
+      {
+        "path": "evidence/stage15/browser/tablet-admin-login.png",
+        "sha256": "bc58dc7906efc36725b4b7366ccb0d817fce05a72d2898ebd4984fc85178037c",
+        "bytes": 111677
+      },
+      {
+        "path": "evidence/stage15/browser/tablet-frontend-dark.png",
+        "sha256": "69290019bc16bf6194ec29cfddd7c187b8f0eb841d74d7c613a6e72ecdb2d128",
+        "bytes": 86236
+      },
+      {
+        "path": "evidence/stage15/browser/tablet-frontend-login.png",
+        "sha256": "215435739f10bad1ec9a9b9f12895769f37000f3576795d66048cdd7e12b3b3c",
+        "bytes": 75524
+      }
+    ]
+  },
+  "qualityRuns": [
+    {
+      "id": 47670854150,
+      "commit": "28435096fc98adddb8acb739846acccf2f9e5ab2",
+      "conclusion": "success"
+    },
+    {
+      "id": 47671145930,
+      "commit": "429d7002cc71907eb4645d28ba1a2ac837319e36",
+      "conclusion": "success"
+    }
+  ],
+  "remainingBlockers": [
+    "B15-01",
+    "B15-02",
+    "B15-03",
+    "B15-04",
+    "B15-05",
+    "B15-06",
+    "B15-07",
+    "B15-08",
+    "B15-09",
+    "B15-10",
+    "B15-11",
+    "B15-12"
+  ],
+  "boundaries": {
+    "productionDeployment": false,
+    "stage15Merged": false,
+    "stage16Started": false,
+    "paidServicesActivated": false,
+    "productionBotModified": false
+  }
+}

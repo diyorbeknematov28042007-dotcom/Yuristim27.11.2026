@@ -43,12 +43,26 @@ export const apiRequest = async <T>(
   if (isMutation(method) && csrf !== undefined) headers.set("x-csrf-token", csrf);
   if (init.idempotencyKey !== undefined) headers.set("idempotency-key", init.idempotencyKey);
 
-  const response = await fetch(path, {
-    ...init,
-    method,
-    headers,
-    credentials: "include",
-  });
+  let response: Response;
+  try {
+    const timeout = AbortSignal.timeout(15_000);
+    response = await fetch(path, {
+      ...init,
+      method,
+      headers,
+      credentials: "include",
+      signal: init.signal == null ? timeout : AbortSignal.any([init.signal, timeout]),
+    });
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new ApiError(
+      "Server bilan bog‘lanib bo‘lmadi. Qayta urinib ko‘ring.",
+      "SERVICE_UNAVAILABLE",
+      0,
+      null,
+    );
+  }
+
   if (response.status === 204) return undefined as T;
 
   let payload: ApiSuccess<T> | ApiFailure;
@@ -115,13 +129,14 @@ export const frontendApi = {
       },
     ),
   miniAppLogin: (initData: string, deviceName: string) =>
-    apiRequest<{ onboardingRequired: boolean; expiresAt: string }>(
+    apiRequest<{ onboardingRequired: boolean; expiresAt: string; account: Account }>(
       "/api/v1/auth/telegram/mini-app",
       { method: "POST", body: JSON.stringify({ initData, deviceName }) },
     ),
   webLoginStart: () =>
     apiRequest<{ authorizationUrl: string; expiresAt: string }>("/api/v1/auth/web/start", {
       method: "POST",
+      body: JSON.stringify({ redirectUri: `${window.location.origin}/auth/callback` }),
     }),
   webLoginComplete: (code: string, state: string) =>
     apiRequest<{ onboardingRequired: boolean; expiresAt: string }>("/api/v1/auth/web/callback", {

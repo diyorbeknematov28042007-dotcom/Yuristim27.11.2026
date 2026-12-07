@@ -33,6 +33,12 @@ const ensureSyntheticPricing = async (): Promise<void> => {
   )
     .bind(version.id)
     .run();
+  for (const c of ["input", "cached_input", "output"])
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO pricing_items(id,version_id,price_key,service_key,provider,unit_name,pricing_type,unit_cost_microunits,currency) VALUES(?1,?2,?3,'ai-lite','google','million_tokens','measured',1000000,'UZS')`,
+    )
+      .bind("synthetic-component-" + c, version.id, "ai.google.gemini.total_token." + c)
+      .run();
 };
 
 describe("Yuristim AI API", () => {

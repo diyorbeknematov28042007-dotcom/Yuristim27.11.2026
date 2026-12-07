@@ -9,7 +9,7 @@ import {
   yuristimStickerAssets,
 } from "@yuristim/ui";
 import { Send } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ApiError, errorMessage, frontendApi, type Account } from "../lib/api";
 import { isMiniApp, miniAppInitData } from "../lib/telegram";
@@ -66,7 +66,10 @@ const Callback = () => {
   const location = useLocation();
   const client = useQueryClient();
   const [failure, setFailure] = useState<unknown>(null);
+  const started = useRef(false);
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     const query = new URLSearchParams(location.search);
     const code = query.get("code");
     const state = query.get("state");
@@ -106,18 +109,55 @@ const Callback = () => {
   );
 };
 
-const MiniAppLogin = ({ onComplete }: { onComplete: () => void }) => {
+const MiniAppLogin = ({ onComplete }: { onComplete: (result: { account: Account }) => void }) => {
   const [failure, setFailure] = useState<unknown>(null);
-  useEffect(() => {
+  const started = useRef(false);
+  const retry = () => {
+    setFailure(null);
     const initData = miniAppInitData();
-    if (initData === null) return;
+    if (initData === null) {
+      setFailure(new Error("Telegram Mini App kirish ma’lumoti yo‘q"));
+      return;
+    }
+    void frontendApi.miniAppLogin(initData, "Telegram Mini App").then(onComplete).catch(setFailure);
+  };
+  const webLogin = useMutation({
+    mutationFn: frontendApi.webLoginStart,
+    onSuccess: ({ authorizationUrl }) => window.location.assign(authorizationUrl),
+  });
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const initData = miniAppInitData();
+    if (initData === null) {
+      setFailure(new Error("Telegram Mini App kirish ma’lumoti yo‘q"));
+      return;
+    }
     void frontendApi.miniAppLogin(initData, "Telegram Mini App").then(onComplete).catch(setFailure);
   }, [onComplete]);
   if (failure !== null) {
     const message = errorMessage(failure);
     return (
       <AuthLayout>
-        <ErrorState title={message.title} description={message.detail} />
+        <Card className="auth-card">
+          <ErrorState
+            title={message.title}
+            description={message.detail}
+            action={{ label: "Qayta urinish", onClick: retry }}
+          />
+          {message.requestId === undefined ? null : (
+            <p className="muted">Xato raqami: {message.requestId}</p>
+          )}
+          <p className="muted">
+            Avtomatik kirish bajarilmadi. Telegram orqali qayta kirishingiz mumkin.
+          </p>
+          {webLogin.error === null ? null : (
+            <p role="alert">{errorMessage(webLogin.error).detail}</p>
+          )}
+          <Button size="lg" onClick={() => webLogin.mutate()} loading={webLogin.isPending}>
+            <Send aria-hidden="true" className="size-5" /> Telegram orqali kirish
+          </Button>
+        </Card>
       </AuthLayout>
     );
   }
@@ -177,9 +217,23 @@ const Onboarding = ({ account }: { account: Account }) => {
 
 export const AuthBoundary = ({ children }: { children: (account: Account) => ReactNode }) => {
   const client = useQueryClient();
-  const account = useQuery({ queryKey: ["account"], queryFn: frontendApi.account, retry: false });
+  const native = isMiniApp();
+  const [nativeReady, setNativeReady] = useState(false);
+  const account = useQuery({
+    queryKey: ["account"],
+    queryFn: frontendApi.account,
+    retry: false,
+    staleTime: 30_000,
+    enabled: !native || nativeReady,
+  });
+  const completeNative = (result: { account: Account }) => {
+    client.clear();
+    client.setQueryData(["account"], result.account);
+    setNativeReady(true);
+  };
   const path = window.location.pathname;
   if (path === "/auth/callback") return <Callback />;
+  if (native && !nativeReady) return <MiniAppLogin onComplete={completeNative} />;
   if (account.isPending)
     return (
       <AuthLayout>
@@ -187,11 +241,7 @@ export const AuthBoundary = ({ children }: { children: (account: Account) => Rea
       </AuthLayout>
     );
   if (account.error instanceof ApiError && account.error.status === 401) {
-    return isMiniApp() ? (
-      <MiniAppLogin onComplete={() => void client.invalidateQueries({ queryKey: ["account"] })} />
-    ) : (
-      <WebLogin />
-    );
+    return native ? <MiniAppLogin onComplete={completeNative} /> : <WebLogin />;
   }
   if (account.error !== null) {
     const message = errorMessage(account.error);

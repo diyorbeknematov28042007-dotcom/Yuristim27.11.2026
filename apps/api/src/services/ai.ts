@@ -1,3 +1,4 @@
+import { quoteTokens, snapshotTokenRates, actualTokenCost } from "./token-costs";
 import {
   assertSafeUserContent,
   createProviderAdapter,
@@ -78,6 +79,7 @@ const historyFor = async (
 };
 
 type PreparedRun = {
+  db: D1Database;
   repository: D1AIRepository;
   financial: ReturnType<typeof financialRepositoryFor>;
   accountId: string;
@@ -99,6 +101,7 @@ export const prepareRun = async (
     content: string;
     maxMicrocredits: number;
     idempotencyKey: string;
+    requireStreaming?: boolean;
   },
 ): Promise<PreparedRun> => {
   assertSafeUserContent(input.content);
@@ -108,6 +111,9 @@ export const prepareRun = async (
   const conversation = await repository.conversation(principal.accountId, input.conversationId);
   const model = await repository.modelConfiguration(conversation.modelName);
   if (!model.enabled) throw new AppError("FEATURE_DISABLED", `${model.modelName} is disabled`);
+  if (input.requireStreaming === true && !model.streamingEnabled) {
+    throw new AppError("FEATURE_DISABLED", "Streaming is disabled");
+  }
   const prompt = await repository.activePrompt(model.modelName);
   // Constructing the adapter here makes a missing provider secret fail before any credit is reserved.
   providerFor(context, model.provider);
@@ -116,18 +122,20 @@ export const prepareRun = async (
   const messages = [...priorMessages, { role: "user" as const, content: input.content }];
   const legal = await legalRetrievalForAI(context, input.content);
   const systemPrompt = `${prompt.content}\n\nTEKSHIRILGAN HUQUQIY KONTEKST:\n${legal.context}\n\nFaqat berilgan tekshirilgan kontekstga tayangan iqtiboslarni manbasi bilan ko‘rsating. Kontekst yetarli bo‘lmasa, buni ochiq ayting.`;
-  const estimatedInputUnits = Math.max(
-    1,
-    Math.ceil(
-      (systemPrompt.length + messages.reduce((sum, item) => sum + item.content.length, 0)) / 4,
-    ),
-  );
-  const estimatedUnits = estimatedInputUnits + model.maxOutputTokens;
+  const estimatedInputUnits =
+    new TextEncoder().encode(systemPrompt + messages.map((x) => x.content).join("")).length +
+    256 * (messages.length + 1);
   const financial = financialRepositoryFor(context);
   const now = new Date();
   await financial.expireDueCredits(now.toISOString());
   await financial.ensureWeeklyGrant(principal.accountId, now);
-  const estimate = await financial.estimateCost(model.priceKey, estimatedUnits);
+  const quote = await quoteTokens(
+    financial,
+    model.priceKey,
+    estimatedInputUnits,
+    model.maxOutputTokens,
+  );
+  const estimate = quote.estimate;
   const requestHash = await sha256Hex(
     JSON.stringify({
       accountId: principal.accountId,
@@ -153,23 +161,44 @@ export const prepareRun = async (
     expiresAt: new Date(now.getTime() + 60 * 60 * 1_000).toISOString(),
     now: now.toISOString(),
   });
-  const run = await repository.createRequest({
-    accountId: principal.accountId,
-    conversationId: input.conversationId,
-    model,
-    prompt,
-    content: input.content,
-    contentHash: await sha256Hex(input.content),
-    idempotencyKey: input.idempotencyKey,
-    requestHash,
-    reservationId: reservation.id,
-    now: now.toISOString(),
-  });
+  let run: Awaited<ReturnType<D1AIRepository["createRequest"]>>;
+  try {
+    await snapshotTokenRates(context.env.DB, reservation.id, quote);
+    run = await repository.createRequest({
+      accountId: principal.accountId,
+      conversationId: input.conversationId,
+      model,
+      prompt,
+      content: input.content,
+      contentHash: await sha256Hex(input.content),
+      idempotencyKey: input.idempotencyKey,
+      requestHash,
+      reservationId: reservation.id,
+      now: now.toISOString(),
+    });
+  } catch (error) {
+    // Release only the reservation created by this attempt. A duplicate attempt
+    // must never cancel the original in-flight request's reserve.
+    if (reservation.created) {
+      await financial.cancelReservation({
+        reservationId: reservation.id,
+        accountId: principal.accountId,
+        idempotencyKey: `ai-prepare-failed:${reservation.id}`,
+        requestHash,
+        now: new Date().toISOString(),
+      });
+    }
+    if (error instanceof Error && /concurrent Pro task limit/u.test(error.message)) {
+      throw new AppError("RATE_LIMITED", "Concurrent Pro task limit reached");
+    }
+    throw error;
+  }
   if (!run.created) {
     throw new AppError("CONFLICT", `AI request already exists with status ${run.status}`);
   }
   await repository.markRunRunning(principal.accountId, run.runId);
   return {
+    db: context.env.DB,
     repository,
     financial,
     accountId: principal.accountId,
@@ -192,6 +221,7 @@ const providerSignal = (
   const controller = new AbortController();
   const onAbort = () => controller.abort(requestSignal.reason);
   requestSignal.addEventListener("abort", onAbort, { once: true });
+  if (requestSignal.aborted) onAbort();
   const timer = setTimeout(() => controller.abort(new Error("AI provider timeout")), timeoutMs);
   return {
     signal: controller.signal,
@@ -207,7 +237,7 @@ const settleCompleted = async (
   result: GenerationResult,
 ): Promise<{ messageId: string; chargedMicrocredits: number }> => {
   const actualUnits = result.inputUnits + result.outputUnits;
-  if (actualUnits <= 0) {
+  if (actualUnits <= 0 || result.text.trim().length === 0) {
     await run.repository.failRun({
       accountId: run.accountId,
       runId: run.runId,
@@ -222,6 +252,13 @@ const settleCompleted = async (
     reservationId: run.reservationId,
     accountId: run.accountId,
     actualUnits,
+    actualDirectCostMicroUzs: await actualTokenCost(
+      run.db,
+      run.reservationId,
+      result.inputUnits,
+      result.outputUnits,
+      result.cachedInputUnits ?? 0,
+    ),
     consentToAdditionalCharge: false,
     idempotencyKey: `ai-settle:${run.runId}`,
     requestHash: await sha256Hex(
@@ -317,8 +354,7 @@ export const executeStream = async (
     idempotencyKey: string;
   },
 ): Promise<Response> => {
-  const run = await prepareRun(context, input);
-  if (!run.model.streamingEnabled) throw new AppError("FEATURE_DISABLED", "Streaming is disabled");
+  const run = await prepareRun(context, { ...input, requireStreaming: true });
   const timeout = providerSignal(context.req.raw.signal, 25_000);
   let upstream: ReadableStream<Uint8Array>;
   try {
@@ -343,8 +379,10 @@ export const executeStream = async (
     let text = "";
     let inputUnits = 0;
     let outputUnits = 0;
+    let cachedInputUnits = 0;
     let providerResponseId: string | null = null;
     let eventCount = 0;
+    let receivedBytes = 0;
     try {
       await writer.write(
         sseFrame("run", {
@@ -356,7 +394,12 @@ export const executeStream = async (
       while (true) {
         const next = await reader.read();
         if (next.done) break;
+        receivedBytes += next.value.byteLength;
+        if (receivedBytes > 2_000_000)
+          throw new AppError("PAYLOAD_TOO_LARGE", "AI stream is too large");
         buffer += decoder.decode(next.value, { stream: true });
+        if (buffer.length > 256_000)
+          throw new AppError("PAYLOAD_TOO_LARGE", "AI stream frame is too large");
         const frames = buffer.split(/\r?\n\r?\n/u);
         buffer = frames.pop() ?? "";
         for (const frame of frames) {
@@ -371,6 +414,7 @@ export const executeStream = async (
           } else if (event?.type === "usage") {
             inputUnits = event.inputUnits;
             outputUnits = event.outputUnits;
+            cachedInputUnits = event.cachedInputUnits ?? 0;
             providerResponseId = event.providerResponseId;
           }
           eventCount += 1;
@@ -388,6 +432,7 @@ export const executeStream = async (
         providerResponseId,
         inputUnits,
         outputUnits,
+        cachedInputUnits,
       });
       await writer.write(sseFrame("notice", { text: safetyNotice }));
       await writer.write(
@@ -413,6 +458,7 @@ export const executeStream = async (
       }
     } finally {
       timeout.dispose();
+      await reader.cancel().catch(() => undefined);
       await writer.close().catch(() => undefined);
       reader.releaseLock();
     }
@@ -440,7 +486,7 @@ export const modelAvailability = async (context: AIContext) => {
           : Boolean(context.env.OPENAI_API_KEY);
       let pricingConfigured = false;
       try {
-        await financialRepositoryFor(context).estimateCost(model.priceKey, 1);
+        await quoteTokens(financialRepositoryFor(context), model.priceKey, 1, 1);
         pricingConfigured = true;
       } catch (error) {
         if (!(error instanceof AppError) || error.code !== "SERVICE_UNAVAILABLE") throw error;

@@ -1,3 +1,4 @@
+import { stagingSetup } from "./staging-setup";
 import { parseTelegramUpdate } from "@yuristim/bot";
 import { constantTimeTextEqual } from "@yuristim/security";
 import { BackendClient } from "./api";
@@ -5,6 +6,7 @@ import { handleEvent, initialState } from "./handlers";
 import { TelegramClient } from "./telegram";
 
 type Secrets = {
+  STAGING_SETUP_SECRET?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
   BOT_ADAPTER_SECRET?: string;
@@ -129,6 +131,7 @@ const webhook = async (request: Request, env: BotEnv): Promise<Response> => {
 
 export const handleRequest = async (request: Request, env: BotEnv): Promise<Response> => {
   const path = new URL(request.url).pathname;
+  if (path === "/__staging/telegram") return stagingSetup(request, env);
   if (path === "/health" && request.method === "GET") {
     return Response.json({ status: "ok", service: "yuristim-bot-v3-staging" });
   }

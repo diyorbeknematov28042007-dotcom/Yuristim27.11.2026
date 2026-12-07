@@ -447,6 +447,11 @@ export class D1ResearchRepository {
             ),
           this.database
             .prepare(
+              "INSERT OR IGNORE INTO durable_tasks(id,kind,entity_id,account_id,next_attempt_at,created_at,updated_at) VALUES(?1,'research',?2,?3,?4,?4,?4)",
+            )
+            .bind(crypto.randomUUID(), input.jobId, input.accountId, input.now),
+          this.database
+            .prepare(
               `INSERT INTO research_job_events (id, job_id, account_id, event_type, payload_json, created_at)
                VALUES (?1, ?2, ?3, 'queued', ?4, ?5)`,
             )

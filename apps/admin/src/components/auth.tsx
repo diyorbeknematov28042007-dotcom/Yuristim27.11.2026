@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Input, YuristimLogo } from "@yuristim/ui";
 import { KeyRound, Send, ShieldCheck } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { adminApi, ApiError, type AdminContext } from "../lib/api";
 
@@ -51,10 +51,14 @@ const Login = () => {
 };
 
 const Callback = () => {
+  const client = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     const query = new URLSearchParams(location.search);
     const code = query.get("code");
     const state = query.get("state");
@@ -64,11 +68,14 @@ const Callback = () => {
     }
     void adminApi
       .webLoginComplete(code, state)
-      .then(() => navigate("/", { replace: true }))
+      .then(async () => {
+        await client.invalidateQueries({ queryKey: ["admin-context"] });
+        return navigate("/", { replace: true });
+      })
       .catch((value: unknown) =>
         setError(value instanceof Error ? value.message : "Kirish bajarilmadi"),
       );
-  }, [location.search, navigate]);
+  }, [client, location.search, navigate]);
   return (
     <AuthLayout>
       <Card className="admin-auth-card">

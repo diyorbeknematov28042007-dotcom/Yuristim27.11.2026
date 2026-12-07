@@ -1,4 +1,5 @@
-import { researchInfrastructureState, researchLimits } from "@yuristim/research";
+import { quoteTokens } from "./token-costs";
+import { researchLimits } from "@yuristim/research";
 import {
   D1FeatureFlagRepository,
   D1FinancialRepository,
@@ -58,10 +59,18 @@ export const researchCapabilities = async (context: ResearchContext) => {
     context.env.DB,
     policyFor(context),
   ).isEnabled("research_execution");
-  const pricing = await context.env.DB.prepare(
-    `SELECT 1 AS configured FROM pricing_versions v JOIN pricing_items i ON i.version_id = v.id
-     WHERE v.status = 'active' AND i.price_key = 'research.openai.reasoning' LIMIT 1`,
-  ).first<{ configured: number }>();
+  let pricingConfigured = false;
+  try {
+    await quoteTokens(
+      financialRepositoryForResearch(context),
+      "research.openai.reasoning",
+      64000,
+      4096,
+    );
+    pricingConfigured = true;
+  } catch {
+    /* Missing or inconsistent component prices keep execution closed. */
+  }
   return {
     modes: ["source_finder", "deep_research", "academic_research"],
     citationStyles: ["apa", "oscola", "chicago", "gost"],
@@ -73,15 +82,33 @@ export const researchCapabilities = async (context: ResearchContext) => {
       available:
         executionFlag &&
         context.env.OPENAI_API_KEY !== undefined &&
-        pricing?.configured === 1 &&
-        context.env.RESEARCH_JOBS !== undefined &&
+        pricingConfigured &&
+        (
+          await context.env.DB.prepare(
+            "SELECT enabled FROM feature_flags WHERE key='durable_research'",
+          ).first<{ enabled: number }>()
+        )?.enabled === 1 &&
         model?.status === "active",
       featureEnabled: executionFlag,
       providerConfigured: context.env.OPENAI_API_KEY !== undefined,
-      pricingConfigured: pricing?.configured === 1,
-      durableExecutionConfigured: context.env.RESEARCH_JOBS !== undefined,
+      pricingConfigured,
+      durableExecutionConfigured:
+        (
+          await context.env.DB.prepare(
+            "SELECT enabled FROM feature_flags WHERE key='durable_research'",
+          ).first<{ enabled: number }>()
+        )?.enabled === 1,
     },
-    infrastructure: researchInfrastructureState,
+    infrastructure: {
+      executor: "d1_outbox_cron",
+      checkpoints: true,
+      leaseSeconds: 300,
+      pollIntervalSeconds: 300,
+      queue: "not_provisioned",
+      workflow: "not_provisioned",
+      coverage: "academic_metadata_only",
+      realProviderRecoveryVerified: false,
+    },
   };
 };
 
@@ -93,7 +120,13 @@ export const assertExecutionPrerequisites = async (context: ResearchContext): Pr
   if (context.env.OPENAI_API_KEY === undefined) {
     throw new AppError("SERVICE_UNAVAILABLE", "OpenAI provider is not configured");
   }
-  if (context.env.RESEARCH_JOBS === undefined) {
+  if (
+    (
+      await context.env.DB.prepare(
+        "SELECT enabled FROM feature_flags WHERE key='durable_research'",
+      ).first<{ enabled: number }>()
+    )?.enabled !== 1
+  ) {
     throw new AppError("SERVICE_UNAVAILABLE", "Durable research execution is not configured");
   }
   const model = await context.env.DB.prepare(

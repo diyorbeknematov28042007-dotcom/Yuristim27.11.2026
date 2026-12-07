@@ -1,3 +1,4 @@
+import { quoteTokens, snapshotTokenRates } from "../services/token-costs";
 import { successResponse } from "@yuristim/contracts";
 import type { CostEstimate } from "@yuristim/database";
 import { AppError } from "@yuristim/errors";
@@ -354,10 +355,14 @@ researchRoutes.post("/plans", async (context) => {
   const estimatedUnits = sourceTarget;
   let estimate: CostEstimate | null = null;
   try {
-    estimate = await financialRepositoryForResearch(context).estimateCost(
-      "research.openai.reasoning",
-      estimatedUnits,
-    );
+    estimate = (
+      await quoteTokens(
+        financialRepositoryForResearch(context),
+        "research.openai.reasoning",
+        64000,
+        4096,
+      )
+    ).estimate;
   } catch (error) {
     if (!(error instanceof AppError) || error.code !== "SERVICE_UNAVAILABLE") throw error;
   }
@@ -427,10 +432,8 @@ researchRoutes.post("/plans/:planId/approve", async (context) => {
   }
   const idempotencyKey = requireIdempotencyKey(context);
   const financial = financialRepositoryForResearch(context);
-  const estimate = await financial.estimateCost(
-    "research.openai.reasoning",
-    Number(plan.estimatedUnits),
-  );
+  const quote = await quoteTokens(financial, "research.openai.reasoning", 64000, 4096);
+  const estimate = quote.estimate;
   const now = new Date();
   const requestHash = await stableRequestHash({ planId: plan.id, ...input });
   const reservation = await financial.createReservation({
@@ -445,6 +448,7 @@ researchRoutes.post("/plans/:planId/approve", async (context) => {
   const jobId = crypto.randomUUID();
   let approval: Awaited<ReturnType<typeof repository.approvePlan>>;
   try {
+    await snapshotTokenRates(context.env.DB, reservation.id, quote);
     approval = await repository.approvePlan({
       accountId,
       planId: String(plan.id),
@@ -471,24 +475,7 @@ researchRoutes.post("/plans/:planId/approve", async (context) => {
   if (!approval.created) {
     return context.json(successResponse({ job: approval.job }, context.get("requestId")), 202);
   }
-  try {
-    await context.env.RESEARCH_JOBS?.send({ jobId, accountId, planId: plan.id });
-  } catch (cause) {
-    await financial.cancelReservation({
-      reservationId: reservation.id,
-      accountId,
-      idempotencyKey: `research-queue-failure:${jobId}`,
-      requestHash: await stableRequestHash({ jobId, reason: "queue_failure" }),
-      now: new Date().toISOString(),
-    });
-    await repository.failQueuedJob(
-      accountId,
-      jobId,
-      "queue_delivery_failed",
-      new Date().toISOString(),
-    );
-    throw new AppError("SERVICE_UNAVAILABLE", "Research job could not be queued", { cause });
-  }
+  // The D1 outbox was committed atomically with approval; cron owns delivery and recovery.
   return context.json(successResponse({ job: approval.job }, context.get("requestId")), 202);
 });
 

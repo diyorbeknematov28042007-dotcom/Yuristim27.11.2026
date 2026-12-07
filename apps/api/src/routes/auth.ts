@@ -10,6 +10,7 @@ import {
   fetchTelegramJwks,
   loginStateCookieName,
   parseCookieHeader,
+  sessionCookieName,
   randomToken,
   secureCookie,
   sha256Hex,
@@ -29,6 +30,7 @@ import {
   enforceAuthRateLimit,
   repositoryFor,
   requireSecret,
+  resumeNativeSession,
 } from "../services/auth";
 import type { AppBindings } from "../types";
 
@@ -77,12 +79,27 @@ authRoutes.post("/telegram/mini-app", async (context) => {
   const input = validateInput(miniAppSchema, await parseJsonBody(context.req.raw));
   const config = context.get("config");
   if (config === undefined) throw new AppError("SERVICE_UNAVAILABLE", "Configuration unavailable");
-  const identity = await verifyTelegramMiniAppInitData({
+  const hasSessionCookie = parseCookieHeader(context.req.header("cookie")).has(sessionCookieName);
+  const proof = {
     initData: input.initData,
     botToken: requireSecret(context.env.TELEGRAM_BOT_TOKEN, "Telegram bot token"),
     now: new Date(),
-    maximumAgeSeconds: config.TELEGRAM_AUTH_MAX_AGE_SECONDS,
+  };
+  const identity = await verifyTelegramMiniAppInitData({
+    ...proof,
+    maximumAgeSeconds: hasSessionCookie
+      ? config.SESSION_TTL_SECONDS
+      : config.TELEGRAM_AUTH_MAX_AGE_SECONDS,
   });
+  const resumed = await resumeNativeSession(context, identity);
+  if (resumed !== null) return context.json(successResponse(resumed, context.get("requestId")));
+  // An older signed context can only resume the same live cookie+CSRF session.
+  // Minting any new credential still requires the short fresh-auth window.
+  if (hasSessionCookie)
+    await verifyTelegramMiniAppInitData({
+      ...proof,
+      maximumAgeSeconds: config.TELEGRAM_AUTH_MAX_AGE_SECONDS,
+    });
   const session = await createIdentitySession(context, {
     identity,
     platform: "mini_app",
@@ -94,6 +111,7 @@ authRoutes.post("/telegram/mini-app", async (context) => {
   return context.json(
     successResponse(
       {
+        account: session.account,
         accountId: session.accountId,
         onboardingRequired: !session.onboardingCompleted,
         expiresAt: session.expiresAt,
@@ -107,10 +125,26 @@ authRoutes.post("/telegram/mini-app", async (context) => {
 authRoutes.post("/web/start", async (context) => {
   await enforceAuthRateLimit(context, "telegram_oidc_start", 20, 600);
   const clientId = requireSecret(context.env.TELEGRAM_OIDC_CLIENT_ID, "Telegram OIDC client ID");
-  const redirectUri = requireSecret(
-    context.env.TELEGRAM_OIDC_REDIRECT_URI,
-    "Telegram OIDC redirect URI",
+  const allowedRedirects = (
+    context.env.TELEGRAM_OIDC_REDIRECT_URIS ??
+    context.env.TELEGRAM_OIDC_REDIRECT_URI ??
+    ""
+  )
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const requested = validateInput(
+    z.object({ redirectUri: z.url().optional() }),
+    context.req.header("content-type")?.includes("application/json")
+      ? await parseJsonBody(context.req.raw)
+      : {},
   );
+  const redirectUri = requested.redirectUri ?? allowedRedirects[0];
+  if (redirectUri === undefined)
+    throw new AppError("SERVICE_UNAVAILABLE", "Telegram OIDC redirect URI is not configured");
+  if (!allowedRedirects.includes(redirectUri) || new URL(redirectUri).protocol !== "https:") {
+    throw new AppError("FORBIDDEN", "Telegram OIDC redirect URI is not allowed");
+  }
   const encryptionKey = requireSecret(
     context.env.AUTH_ENCRYPTION_KEY,
     "Authentication encryption key",
@@ -122,7 +156,7 @@ authRoutes.post("/web/start", async (context) => {
   await repositoryFor(context).createChallenge({
     type: "oidc_login",
     tokenHash: await sha256Hex(state),
-    secretCiphertext: await encryptJson({ codeVerifier, nonce }, encryptionKey),
+    secretCiphertext: await encryptJson({ codeVerifier, nonce, redirectUri }, encryptionKey),
     expiresAt,
   });
   context.header(
@@ -165,7 +199,7 @@ authRoutes.post("/web/callback", async (context) => {
   if (challenge.secretCiphertext === null) {
     throw new AppError("UNAUTHORIZED", "Login challenge is invalid");
   }
-  const encrypted = await decryptJson<{ codeVerifier: string; nonce: string }>(
+  const encrypted = await decryptJson<{ codeVerifier: string; nonce: string; redirectUri: string }>(
     challenge.secretCiphertext,
     requireSecret(context.env.AUTH_ENCRYPTION_KEY, "Authentication encryption key"),
   );
@@ -178,10 +212,7 @@ authRoutes.post("/web/callback", async (context) => {
       context.env.TELEGRAM_OIDC_CLIENT_SECRET,
       "Telegram OIDC client secret",
     ),
-    redirectUri: requireSecret(
-      context.env.TELEGRAM_OIDC_REDIRECT_URI,
-      "Telegram OIDC redirect URI",
-    ),
+    redirectUri: encrypted.redirectUri,
   });
   const verified = await verifyTelegramOidcIdToken({
     idToken,

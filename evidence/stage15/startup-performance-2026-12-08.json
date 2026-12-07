@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Tashkent",
+  "scope": "startup implementation fixes; not proof that the Owner 30+ second delay is resolved",
+  "nativeAuthRequests": {
+    "before": 3,
+    "after": 1,
+    "verifiedBy": "local integration and React regressions; physical new-flow acceptance pending"
+  },
+  "entryBuild": {
+    "bytes": 436108,
+    "gzipBytes": 136706,
+    "gzipEncoding": "gzip level 9 via Python; Vite reported approximately 138.55 kB with its compression options"
+  },
+  "publicAssetCache": "immutable only for successful content-hashed public MIME-matched assets without Set-Cookie",
+  "tests": {
+    "api": 165,
+    "design": 15,
+    "frontend": 29,
+    "bot": 12,
+    "admin": 10,
+    "workflow": 8,
+    "total": 239
+  },
+  "productionReadiness": "NO-GO",
+  "deployed": {
+    "frontendCommit": "216fb9e318116a39ed3fda6944d8f6e91630044d",
+    "apiCommit": "eda7ad041510f23aafeae3ca01040be66f1eb86e",
+    "apiModifiedAt": "2026-12-07T19:42:28.992623Z",
+    "frontendModifiedAt": "2026-12-07T19:33:30.554Z"
+  },
+  "nativeSessionResume": {
+    "sameActiveNativeCookieAndCsrfRequired": true,
+    "newCredentialMaximumProofAgeSeconds": 300,
+    "olderProofCanMintCredential": false,
+    "olderForeignCookieRejected": true,
+    "localAuthIntegrationTestsPassed": 9,
+    "physicalNewFlowVerified": false
+  },
+  "cacheMeasurements": {
+    "before": "cache-before-2026-12-08.json",
+    "after": "cache-after-2026-12-08.json",
+    "coldMainJsWireBytes": {
+      "before": 157908,
+      "after": 141406
+    },
+    "warmMainJsWireBytes": {
+      "before": 157826,
+      "after": 0
+    },
+    "ordinaryTimingPostCount": {
+      "before": 2,
+      "after": 0
+    },
+    "coldLoginVisibleMs": {
+      "before": 4051,
+      "after": 4755
+    },
+    "warmLoginVisibleMs": {
+      "before": 309,
+      "after": 256
+    },
+    "limitations": "One cold/warm pair per version on executor/proxy; cold time did not improve in this sample; not Owner iPhone measurements"
+  },
+  "stagingValidation": {
+    "anonymousBrowserE2ePassed": 24,
+    "browserFrontendCommit": "216fb9e318116a39ed3fda6944d8f6e91630044d",
+    "publicApiPassed": 14,
+    "publicSurfacesPassed": 2,
+    "healthSmoke": {
+      "requests": 24,
+      "concurrency": 4,
+      "failures": 0,
+      "p50Ms": 20,
+      "p95Ms": 2857,
+      "maxMs": 2886
+    },
+    "dependencyAudit": "No known vulnerabilities",
+    "secretScan": "376 tracked files; no known secret patterns",
+    "readiness": "NO-GO"
+  }
+}

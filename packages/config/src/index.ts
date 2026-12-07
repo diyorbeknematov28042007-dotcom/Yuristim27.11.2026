@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 export const featureFlagKeys = [
+  "private_storage",
+  "durable_research",
+  "operational_monitoring",
   "ai_provider_execution",
   "research_execution",
   "research_workspace",

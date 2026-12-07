@@ -1,0 +1,33 @@
+{
+  "scope": "V3 staging only; physical iPhone failure not resolved",
+  "routingChangedAt": "2026-12-07T13:35:20.650Z",
+  "temporaryAllAssetWorkerRouting": true,
+  "codeChanged": false,
+  "assetsChanged": false,
+  "operatorConnectionCheck": {
+    "path": "/connection-check-1835",
+    "status": 200,
+    "currentStartupShell": true,
+    "observedInTelemetry": true
+  },
+  "physicalPairedRetest": "real native login and account read succeeded; slow-opening investigation continues",
+  "rootCause": "not_established; tap-to-first-request and device navigation timings missing",
+  "productionReadiness": "NO-GO",
+  "ownerClarification": "opens but requires more than 30 seconds",
+  "realNativeAuthentication": {
+    "miniAppLoginStatus": 200,
+    "subsequentAccountStatus": 200,
+    "activeMiniAppSessions": 1,
+    "ownerAccount": true,
+    "sharedWebBotMiniAccount": true
+  },
+  "nativeObservedRequestSpanMs": 2670,
+  "startupTiming": {
+    "codeCommit": "570884594feeb5ee6bff51808a0dc7b8503712ee",
+    "ingestionExpiresAt": "2026-12-07T14:06:01.966Z",
+    "operatorSmokeAcceptedStatuses": [204, 204],
+    "physicalPhoneReportsReceivedAsOf": "2026-12-07T13:54:36.365Z",
+    "physicalPhoneReportCount": 0,
+    "realSpeedImprovementClaimed": false
+  }
+}

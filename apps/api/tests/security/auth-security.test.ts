@@ -1,15 +1,45 @@
-import { SELF } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import {
   generateTotpCode,
   toBase64Url,
   utf8,
   verifyTelegramOidcIdToken,
+  verifyTelegramMiniAppInitData,
   verifyTotpCode,
 } from "@yuristim/security";
 import { describe, expect, it } from "vitest";
+import { createHmac } from "node:crypto";
 import { createBotSession, signedMiniAppData } from "../helpers/auth";
 
 describe("authentication security controls", () => {
+  it("verifies bot-token HMAC including the independent Ed25519 signature field", async () => {
+    const botToken = "synthetic-token-independent-hmac-vector";
+    const now = new Date("2026-12-07T10:00:00Z");
+    const fields = new URLSearchParams({
+      auth_date: String(now.getTime() / 1000),
+      query_id: "independent-vector",
+      signature: "synthetic-ed25519-proof_ABC-123",
+      user: JSON.stringify({ id: 820000009, first_name: "Synthetic" }),
+    });
+    // Independent Node implementation: do not use the application's signer/canonicalizer.
+    const secret = createHmac("sha256", "WebAppData").update(botToken).digest();
+    const check = [...fields.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, value]) => `${key}=${value}`)
+      .join("\n");
+    fields.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
+    const verify = () =>
+      verifyTelegramMiniAppInitData({
+        initData: fields.toString(),
+        botToken,
+        now,
+        maximumAgeSeconds: 300,
+      });
+    await expect(verify()).resolves.toMatchObject({ telegramUserId: "820000009" });
+    fields.set("signature", "changed-third-party-proof");
+    await expect(verify()).rejects.toThrow("Invalid Telegram signature");
+  });
+
   it("enforces double-submit CSRF for cookie-authenticated mutations", async () => {
     const initData = await signedMiniAppData(820000001);
     const login = await SELF.fetch("https://example.test/api/v1/auth/telegram/mini-app", {
@@ -118,6 +148,25 @@ describe("authentication security controls", () => {
     expect(blockedRotation.status).toBe(403);
   });
 
+  it("records one transactional Owner bootstrap audit event across concurrent verified logins", async () => {
+    const sessions = await Promise.all([
+      createBotSession(SELF, "900000001"),
+      createBotSession(SELF, "900000001"),
+    ]);
+    expect(sessions[0].accountId).toBe(sessions[1].accountId);
+    const rows = await env.DB.prepare(
+      "SELECT metadata_json,request_id FROM audit_events WHERE action='auth.role_bootstrap' AND entity_id=?1",
+    )
+      .bind(sessions[0].accountId)
+      .all<{ metadata_json: string; request_id: string }>();
+    expect(rows.results).toHaveLength(1);
+    expect(JSON.parse(rows.results[0]!.metadata_json)).toMatchObject({
+      role: "owner",
+      source: "verified_telegram_owner_allowlist",
+    });
+    expect(rows.results[0]!.request_id.length).toBeGreaterThan(0);
+  });
+
   it("verifies Telegram OIDC RS256 signature, audience, issuer and nonce", async () => {
     const keyPair = await crypto.subtle.generateKey(
       {
@@ -137,7 +186,8 @@ describe("authentication security controls", () => {
         JSON.stringify({
           iss: "https://oauth.telegram.org",
           aud: "synthetic-oidc-client",
-          sub: "820000003",
+          sub: "different-oidc-subject",
+          id: 820000003,
           iat: now,
           exp: now + 300,
           nonce: "synthetic-nonce",
@@ -152,6 +202,30 @@ describe("authentication security controls", () => {
       Uint8Array.from(utf8(signingInput)).buffer,
     );
     const token = `${signingInput}.${toBase64Url(signature)}`;
+    const missingId = JSON.parse(
+      new TextDecoder().decode(
+        Uint8Array.from(atob(payload.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
+          c.charCodeAt(0),
+        ),
+      ),
+    ) as Record<string, unknown>;
+    delete missingId.id;
+    missingId.sub = "820000003";
+    const missingInput = `${header}.${toBase64Url(utf8(JSON.stringify(missingId)))}`;
+    const missingSignature = await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5",
+      keyPair.privateKey,
+      Uint8Array.from(utf8(missingInput)).buffer,
+    );
+    await expect(
+      verifyTelegramOidcIdToken({
+        idToken: `${missingInput}.${toBase64Url(missingSignature)}`,
+        jwks: { keys: [{ ...publicJwk, kid: "telegram-test" }] },
+        clientId: "synthetic-oidc-client",
+        nonce: "synthetic-nonce",
+        now: new Date(now * 1000),
+      }),
+    ).rejects.toThrow(/identity/);
     await expect(
       verifyTelegramOidcIdToken({
         idToken: token,

@@ -18,11 +18,18 @@ export type GenerationResult = {
   providerResponseId: string | null;
   inputUnits: number;
   outputUnits: number;
+  cachedInputUnits?: number;
 };
 
 export type StreamEvent =
   | { type: "text_delta"; text: string }
-  | { type: "usage"; inputUnits: number; outputUnits: number; providerResponseId: string | null }
+  | {
+      type: "usage";
+      inputUnits: number;
+      outputUnits: number;
+      providerResponseId: string | null;
+      cachedInputUnits?: number;
+    }
   | { type: "completed" };
 
 export interface AIProviderAdapter {
@@ -64,9 +71,11 @@ type GoogleInteraction = {
   id?: unknown;
   steps?: Array<{ type?: unknown; content?: Array<{ type?: unknown; text?: unknown }> }>;
   usage?: {
+    total_cached_tokens?: unknown;
     total_input_tokens?: unknown;
     total_output_tokens?: unknown;
     total_thought_tokens?: unknown;
+    input_tokens_details?: { cached_tokens?: unknown; cache_write_tokens?: unknown };
     input_tokens?: unknown;
     output_tokens?: unknown;
     total_tokens?: unknown;
@@ -135,6 +144,9 @@ export class GeminiInteractionsAdapter implements AIProviderAdapter {
       text,
       providerResponseId: limitedText(body.id) || null,
       inputUnits,
+      ...(body.usage?.total_cached_tokens !== undefined
+        ? { cachedInputUnits: usageNumber(body.usage.total_cached_tokens) }
+        : {}),
       outputUnits: totalUnits > inputUnits ? totalUnits - inputUnits : reportedOutputUnits,
     };
   }
@@ -163,7 +175,11 @@ type OpenAIResponse = {
   id?: unknown;
   output_text?: unknown;
   output?: Array<{ content?: Array<{ type?: unknown; text?: unknown }> }>;
-  usage?: { input_tokens?: unknown; output_tokens?: unknown };
+  usage?: {
+    input_tokens?: unknown;
+    output_tokens?: unknown;
+    input_tokens_details?: { cached_tokens?: unknown; cache_write_tokens?: unknown };
+  };
 };
 
 const openAIText = (body: OpenAIResponse): string => {
@@ -218,6 +234,9 @@ export class OpenAIResponsesAdapter implements AIProviderAdapter {
     return {
       text,
       providerResponseId: limitedText(body.id) || null,
+      ...(body.usage?.input_tokens_details?.cached_tokens !== undefined
+        ? { cachedInputUnits: usageNumber(body.usage.input_tokens_details.cached_tokens) }
+        : {}),
       inputUnits: usageNumber(body.usage?.input_tokens),
       outputUnits: usageNumber(body.usage?.output_tokens),
     };
@@ -311,6 +330,9 @@ export const parseProviderSseEvent = (provider: ProviderName, data: string): Str
       return {
         type: "usage",
         inputUnits,
+        ...(interaction.usage?.total_cached_tokens !== undefined
+          ? { cachedInputUnits: usageNumber(interaction.usage.total_cached_tokens) }
+          : {}),
         outputUnits: totalUnits > inputUnits ? totalUnits - inputUnits : reportedOutputUnits,
         providerResponseId: limitedText(interaction.id) || null,
       };
@@ -324,6 +346,9 @@ export const parseProviderSseEvent = (provider: ProviderName, data: string): Str
       const response = (body.response ?? body) as OpenAIResponse;
       return {
         type: "usage",
+        ...(response.usage?.input_tokens_details?.cached_tokens !== undefined
+          ? { cachedInputUnits: usageNumber(response.usage.input_tokens_details.cached_tokens) }
+          : {}),
         inputUnits: usageNumber(response.usage?.input_tokens),
         outputUnits: usageNumber(response.usage?.output_tokens),
         providerResponseId: limitedText(response.id) || null,

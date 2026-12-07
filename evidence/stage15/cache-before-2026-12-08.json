@@ -1,0 +1,35 @@
+{
+  "checkedAt": "2026-12-07T19:28:23.639Z",
+  "phase": "before",
+  "scope": "real anonymous staging pages, same browser context across cold/warm loads; executor/proxy timings are not Owner iPhone measurements",
+  "runs": [
+    {
+      "run": "cold",
+      "loginVisibleMs": 4051,
+      "hashedScripts": [
+        {
+          "path": "/assets/index-B0u7PbEv.js",
+          "status": 200,
+          "cacheControl": "no-store",
+          "cached": false,
+          "wireBytes": 157908
+        }
+      ],
+      "diagnosticRequests": 2
+    },
+    {
+      "run": "warm",
+      "loginVisibleMs": 309,
+      "hashedScripts": [
+        {
+          "path": "/assets/index-B0u7PbEv.js",
+          "status": 200,
+          "cacheControl": "no-store",
+          "cached": false,
+          "wireBytes": 157826
+        }
+      ],
+      "diagnosticRequests": 2
+    }
+  ]
+}

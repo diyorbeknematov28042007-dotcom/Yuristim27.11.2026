@@ -1,0 +1,49 @@
+{
+  "codeCommit": "420a3a4addb2629e0104fd29613536bac2041b24",
+  "checkedAt": "2026-12-06T22:25:36.961Z",
+  "r2": {
+    "status": 200,
+    "data": {
+      "results": [
+        {
+          "bucket": "files",
+          "encryptedRoundtrip": true,
+          "probeDeleted": true
+        },
+        {
+          "bucket": "backups",
+          "encryptedRoundtrip": true,
+          "probeDeleted": true
+        }
+      ],
+      "accountDataTouched": false
+    }
+  },
+  "maintenance": {
+    "status": 200,
+    "data": {
+      "checks": [
+        {
+          "name": "backup_freshness",
+          "status": "blocked"
+        },
+        {
+          "name": "daily_backup",
+          "status": "blocked"
+        },
+        {
+          "name": "durable_tasks",
+          "status": "passed"
+        },
+        {
+          "name": "foreign_keys",
+          "status": "passed"
+        },
+        {
+          "name": "ledger_reconciliation",
+          "status": "passed"
+        }
+      ]
+    }
+  }
+}

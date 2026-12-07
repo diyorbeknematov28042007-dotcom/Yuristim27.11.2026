@@ -104,3 +104,5 @@ export * from "./crypto";
 export * from "./oidc";
 export * from "./telegram";
 export * from "./totp";
+
+export * from "./web-proxy";

@@ -71,14 +71,18 @@ export const verifyTelegramOidcIdToken = async (input: {
     claims.iss !== "https://oauth.telegram.org" ||
     !audience.includes(input.clientId) ||
     typeof claims.exp !== "number" ||
-    claims.exp < nowSeconds ||
+    !Number.isFinite(claims.exp) ||
+    claims.exp <= nowSeconds ||
     typeof claims.iat !== "number" ||
+    !Number.isFinite(claims.iat) ||
     claims.iat > nowSeconds + 30 ||
     claims.nonce !== input.nonce
   ) {
     throw new AppError("UNAUTHORIZED", "Invalid Telegram ID token claims");
   }
-  const identity = typeof claims.id === "number" ? String(claims.id) : claims.sub;
+  // OIDC sub is scoped to the client and is not the Bot API user ID.
+  // Account linking and Owner authorization require the signed profile id claim.
+  const identity = typeof claims.id === "number" ? String(claims.id) : claims.id;
   if (
     typeof identity !== "string" ||
     !/^[1-9]\d{0,15}$/u.test(identity) ||

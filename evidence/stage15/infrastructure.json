@@ -1,0 +1,267 @@
+{
+  "checkedAt": "2026-12-06T16:09:29.202Z",
+  "workers": [
+    {
+      "name": "yuristim-api-v3-staging",
+      "workersDevEnabled": true,
+      "bindings": [
+        {
+          "name": "AI_OPS_PROBE_TOKEN",
+          "type": "secret_text"
+        },
+        {
+          "name": "API_VERSION",
+          "type": "plain_text"
+        },
+        {
+          "name": "APP_ENV",
+          "type": "plain_text"
+        },
+        {
+          "name": "APP_VERSION",
+          "type": "plain_text"
+        },
+        {
+          "name": "AUTH_ENCRYPTION_KEY",
+          "type": "secret_text"
+        },
+        {
+          "name": "CORS_ALLOWLIST",
+          "type": "plain_text"
+        },
+        {
+          "name": "DB",
+          "type": "d1"
+        },
+        {
+          "name": "GEMINI_API_KEY",
+          "type": "secret_text"
+        },
+        {
+          "name": "GIT_COMMIT_SHA",
+          "type": "plain_text"
+        },
+        {
+          "name": "MAX_REQUEST_BYTES",
+          "type": "plain_text"
+        },
+        {
+          "name": "PUBLIC_BASE_URL",
+          "type": "plain_text"
+        },
+        {
+          "name": "REQUEST_TIMEOUT_MS",
+          "type": "plain_text"
+        },
+        {
+          "name": "SESSION_TTL_SECONDS",
+          "type": "plain_text"
+        },
+        {
+          "name": "TELEGRAM_AUTH_MAX_AGE_SECONDS",
+          "type": "plain_text"
+        }
+      ],
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": true,
+          "persist": true,
+          "head_sampling_rate": 0.01
+        }
+      },
+      "deployment": [
+        {
+          "id": "f0c63b25-e321-4628-8777-1dfbbe1b94b1",
+          "versions": [
+            {
+              "version_id": "e25325d6-d010-4d70-8966-52af3dca8e17",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-12-06T16:08:22.976078Z",
+          "sourceCommit": "429d7002cc71907eb4645d28ba1a2ac837319e36"
+        }
+      ]
+    },
+    {
+      "name": "yuristim-frontend-v3-staging",
+      "workersDevEnabled": true,
+      "bindings": [
+        {
+          "name": "API",
+          "type": "service",
+          "service": "yuristim-api-v3-staging"
+        },
+        {
+          "name": "ASSETS",
+          "type": "assets"
+        }
+      ],
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": true,
+          "persist": true,
+          "head_sampling_rate": 0.01
+        }
+      },
+      "deployment": [
+        {
+          "id": "1e7296ff-aa79-4a82-aeb6-00935639d608",
+          "versions": [
+            {
+              "version_id": "dff0fbf5-e19a-46b4-94e9-1c317cebda88",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-12-06T16:05:29.057257Z"
+        }
+      ]
+    },
+    {
+      "name": "yuristim-admin-v3-staging",
+      "workersDevEnabled": true,
+      "bindings": [
+        {
+          "name": "API",
+          "type": "service",
+          "service": "yuristim-api-v3-staging"
+        },
+        {
+          "name": "ASSETS",
+          "type": "assets"
+        }
+      ],
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": true,
+          "persist": true,
+          "head_sampling_rate": 0.01
+        }
+      },
+      "deployment": [
+        {
+          "id": "ac8152c1-1957-48d1-a6a0-441cc1c2fc5d",
+          "versions": [
+            {
+              "version_id": "7ef9f811-3ce4-4ef2-81a9-d675e0ccfc04",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-12-06T15:35:44.722834Z"
+        }
+      ]
+    },
+    {
+      "name": "yuristim-bot-v3-staging",
+      "workersDevEnabled": true,
+      "bindings": [
+        {
+          "name": "API",
+          "type": "service",
+          "service": "yuristim-api-v3-staging"
+        },
+        {
+          "name": "APP_ENV",
+          "type": "plain_text"
+        },
+        {
+          "name": "BOT_DEFAULT_MAX_CREDITS",
+          "type": "plain_text"
+        },
+        {
+          "name": "MINI_APP_URL",
+          "type": "plain_text"
+        }
+      ],
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "redact_query_string": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "persist": true,
+          "invocation_logs": true
+        },
+        "traces": {
+          "enabled": true,
+          "persist": true,
+          "head_sampling_rate": 0.01
+        }
+      },
+      "deployment": [
+        {
+          "id": "4ec3d70a-1905-4c8b-bccf-6f69ec746cd8",
+          "versions": [
+            {
+              "version_id": "354d6f2e-8ed0-4ef9-aa83-a813106d7737",
+              "percentage": 100
+            }
+          ],
+          "created_on": "2026-12-06T15:35:29.086393Z"
+        }
+      ]
+    }
+  ],
+  "optionalResources": {
+    "checkedAt": "2026-12-06T16:03:44.307Z",
+    "scope": "Read-only account inventory; no activation, subscription or policy change",
+    "optional": [
+      {
+        "resource": "r2",
+        "state": "unavailable",
+        "error": "Error: Cloudflare API error: GET /accounts/[account]/r2/buckets returned HTTP 403 (Ray ID a65c85b4c9ebc3fb-WAW).\n\n{\n  \"success\": false,\n  \"errors\": [\n    {\n      \"code\": 10042,\n      \"message\": \"Please enable R2 through the Cloudflare Dashboard.\"\n    }\n  ],\n  \"messages\": [],\n  \"result\": null\n}"
+      },
+      {
+        "resource": "queues",
+        "state": "read",
+        "v3": [],
+        "total": 0
+      },
+      {
+        "resource": "workflows",
+        "state": "read",
+        "v3": [],
+        "total": 0
+      },
+      {
+        "resource": "vectorize",
+        "state": "read",
+        "v3": [],
+        "total": 0
+      },
+      {
+        "resource": "access",
+        "state": "unavailable",
+        "error": "Error: Cloudflare API error: GET /accounts/[account]/access/apps returned HTTP 403 (Ray ID a65c85b4c9efc3fb-WAW).\n\n{\n  \"result\": null,\n  \"success\": false,\n  \"errors\": [\n    {\n      \"code\": 9999,\n      \"message\": \"access.api.error.not_enabled: Access is not enabled. Visit the Access dashboard at https://dash.cloudflare.com/ and click the 'Enable Access' button.\"\n    }\n  ],\n  \"messages\": []\n}"
+      }
+    ]
+  }
+}
