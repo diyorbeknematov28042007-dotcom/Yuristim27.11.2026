@@ -1,0 +1,47 @@
+{
+  "checkedAt": "2026-12-07T11:51:34.725Z",
+  "scope": "real V3 staging assets/backend in an emulated native bridge; no valid identity supplied; not a physical Telegram login",
+  "apiCommit": "50ac96ba18ed183d054a73af2e473d3051d0ba70",
+  "frontendCommit": "05cb7f479043f743ee70e53246e745066db60232",
+  "results": [
+    {
+      "scenario": "invalid_initData",
+      "sdkPresent": true,
+      "initDataPresent": true,
+      "ready": true,
+      "expand": true,
+      "loginActionVisible": true,
+      "retryActionVisible": true,
+      "requests": [
+        {
+          "path": "/api/v1/account",
+          "status": 401
+        },
+        {
+          "path": "/api/v1/auth/telegram/mini-app",
+          "status": 401
+        }
+      ],
+      "pageErrors": [],
+      "passed": true
+    },
+    {
+      "scenario": "missing_initData",
+      "sdkPresent": true,
+      "initDataPresent": false,
+      "ready": true,
+      "expand": true,
+      "loginActionVisible": true,
+      "retryActionVisible": false,
+      "requests": [
+        {
+          "path": "/api/v1/account",
+          "status": 401
+        }
+      ],
+      "pageErrors": [],
+      "passed": true
+    }
+  ],
+  "realNativeAuthenticationVerified": false
+}

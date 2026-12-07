@@ -63,7 +63,9 @@
   "codeCommits": {
     "integration": "c4034b055e50381ffca5a1aa2d6cee4a0c65c24d",
     "operations": "420a3a4addb2629e0104fd29613536bac2041b24",
-    "backupRecovery": "70d815cb27c85fb7f5b9a81dc833ab28ec9cdf70"
+    "backupRecovery": "70d815cb27c85fb7f5b9a81dc833ab28ec9cdf70",
+    "miniAppHmac": "50ac96ba18ed183d054a73af2e473d3051d0ba70",
+    "nativeReadiness": "05cb7f479043f743ee70e53246e745066db60232"
   },
   "realR2EncryptedRoundtrip": {
     "files": true,
@@ -132,6 +134,12 @@
       "checkedAt": "2026-12-07T11:35:58.028Z",
       "miniAppSessions": 0,
       "freshInitDataVerified": false
+    },
+    "remediation": {
+      "apiDeployed": true,
+      "frontendDeployed": true,
+      "invalidAndMissingDataRecoveryBrowserCasesPassed": 2,
+      "physicalOwnerRetest": "pending"
     }
   }
 }
