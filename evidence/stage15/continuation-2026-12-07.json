@@ -125,7 +125,7 @@
   "realMiniApp": {
     "ownerConfirmedLaunch": true,
     "freshInitDataSessionVerified": true,
-    "mainMiniAppBotFatherSetup": "correct_url_configured_authentication_not_accepted",
+    "mainMiniAppBotFatherSetup": "correct_url_configured_prior_flow_native_authentication_verified_new_fast_flow_acceptance_pending",
     "physicalDeviceStartup": "Owner clarifies opening takes more than 30 seconds",
     "emulatedNativeBridge": {
       "readySignal": true,
@@ -149,5 +149,6 @@
       "asyncNativeStartupDeployed": true,
       "controlledStartupBrowserCasesPassed": 4
     }
-  }
+  },
+  "supersededByStartupCheckpoint": "startup-performance-2026-12-08.json"
 }
