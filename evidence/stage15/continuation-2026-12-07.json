@@ -35,11 +35,11 @@
   "localTests": {
     "api": 163,
     "design": 15,
-    "frontend": 12,
+    "frontend": 13,
     "bot": 12,
     "admin": 10,
     "workflow": 8,
-    "total": 220
+    "total": 221
   },
   "localGates": {
     "format": "passed",

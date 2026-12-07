@@ -2,6 +2,7 @@ type TelegramTheme = "light" | "dark";
 
 type TelegramWebApp = {
   initData: string;
+  platform?: string;
   initDataUnsafe?: { start_param?: string };
   colorScheme?: TelegramTheme;
   viewportStableHeight?: number;
@@ -32,8 +33,12 @@ export const telegram = () => {
 export const isMiniApp = (): boolean => Boolean(telegram()?.initData);
 
 export const initializeTelegram = (): TelegramTheme | null => {
-  const app = telegram();
-  if (app === undefined) return null;
+  const app = window.Telegram?.WebApp;
+  // A native client can open without usable initData. Dismiss its loading overlay
+  // so the explicit login/recovery screen remains reachable. This is not identity proof.
+  const nativeContext =
+    Boolean(app?.initData) || (app?.platform !== undefined && app.platform !== "unknown");
+  if (app === undefined || !nativeContext) return null;
   app.ready();
   app.expand();
   const syncViewport = () => {

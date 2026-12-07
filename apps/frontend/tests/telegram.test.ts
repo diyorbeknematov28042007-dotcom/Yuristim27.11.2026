@@ -42,6 +42,17 @@ describe("Telegram SDK platform detection", () => {
     expect(requestFullscreen).not.toHaveBeenCalled();
   });
 
+  it("dismisses native loading without trusting a missing initData identity", () => {
+    const ready = vi.fn();
+    const expand = vi.fn();
+    window.Telegram = { WebApp: { initData: "", platform: "ios", ready, expand } };
+    expect(isMiniApp()).toBe(false);
+    expect(miniAppInitData()).toBeNull();
+    initializeTelegram();
+    expect(ready).toHaveBeenCalledOnce();
+    expect(expand).toHaveBeenCalledOnce();
+  });
+
   it("retains native Mini App theme, viewport events and allowlisted deep links", () => {
     const ready = vi.fn();
     const expand = vi.fn();
