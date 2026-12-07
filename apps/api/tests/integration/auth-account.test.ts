@@ -5,6 +5,7 @@ import {
   createBotSession,
   signedBotRequest,
   signedMiniAppData,
+  testBotToken,
 } from "../helpers/auth";
 
 const dataOf = async <T>(response: Response): Promise<T> => {
@@ -67,6 +68,13 @@ describe("Telegram-only authentication and unified account", () => {
     expect(resumed.status).toBe(200);
     expect(await dataOf(resumed)).toMatchObject({ resumed: true, accountId: profile.accountId });
     expect(resumed.headers.get("set-cookie")).toBeNull();
+    const { signTelegramMiniAppTestData } = await import("@yuristim/security");
+    const older = new URLSearchParams(initData);
+    older.set("auth_date", String(Math.floor(Date.now() / 1000) - 3600));
+    const olderContext = await signTelegramMiniAppTestData(older, testBotToken);
+    expect((await call(headers, olderContext)).status).toBe(200);
+    expect((await call({}, olderContext)).status).toBe(401);
+
     expect((await call({ cookie })).status).toBe(403);
     expect((await call()).status).toBe(401);
     expect((await call(headers, initData.replace("Synthetic", "Changed"))).status).toBe(401);
@@ -109,6 +117,11 @@ describe("Telegram-only authentication and unified account", () => {
       /__Host-yuristim_session=([^;,]+)/,
     )?.[0];
     expect((await login(a, secondCookie)).status).toBe(401);
+    const { signTelegramMiniAppTestData } = await import("@yuristim/security");
+    const older = new URLSearchParams(a);
+    older.set("auth_date", String(Math.floor(Date.now() / 1000) - 3600));
+    const olderForeignContext = await signTelegramMiniAppTestData(older, testBotToken);
+    expect((await login(olderForeignContext, secondCookie)).status).toBe(401);
   });
 
   it("rejects tampered and expired Mini App initData", async () => {

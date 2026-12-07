@@ -101,7 +101,7 @@ export const resumeNativeSession = async (
     expectedHash: session.csrfHash,
   });
   await repository.touchSession(session.id, now);
-  // No new credential/grant: valid fresh Telegram proof + the same active session + CSRF.
+  // No new credential/grant: signed same-account context + the same active session + CSRF.
   return {
     accountId: account.id,
     onboardingRequired: !account.onboardingCompleted,
