@@ -4,8 +4,19 @@ import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./app";
+import { StartupErrorBoundary } from "./components/startup-error-boundary";
 import { initializeTelegram, miniAppStartPath, telegram } from "./lib/telegram";
 import "./styles.css";
+
+declare global {
+  interface Window {
+    __yuristimStartup?: {
+      sdkReady: Promise<boolean>;
+      complete: () => void;
+      fail: (message: string) => void;
+    };
+  }
+}
 
 const root = document.querySelector<HTMLDivElement>("#root");
 if (root === null) throw new Error("Frontend root is missing");
@@ -34,6 +45,8 @@ const bootstrap = async (): Promise<void> => {
     installDevelopmentPreview();
   }
 
+  const startup = window.__yuristimStartup;
+  if (startup !== undefined && !(await startup.sdkReady)) return;
   initializeTelegram();
   const startPath = miniAppStartPath();
   if (startPath !== null && window.location.pathname === "/") {
@@ -42,19 +55,26 @@ const bootstrap = async (): Promise<void> => {
 
   createRoot(root).render(
     <StrictMode>
-      <TelegramThemeProvider>
-        <LocaleProvider>
-          <YuristimMotionProvider>
-            <QueryClientProvider client={queryClient}>
-              <BrowserRouter>
-                <App />
-              </BrowserRouter>
-            </QueryClientProvider>
-          </YuristimMotionProvider>
-        </LocaleProvider>
-      </TelegramThemeProvider>
+      <StartupErrorBoundary>
+        <TelegramThemeProvider>
+          <LocaleProvider>
+            <YuristimMotionProvider>
+              <QueryClientProvider client={queryClient}>
+                <BrowserRouter>
+                  <App />
+                </BrowserRouter>
+              </QueryClientProvider>
+            </YuristimMotionProvider>
+          </LocaleProvider>
+        </TelegramThemeProvider>
+      </StartupErrorBoundary>
     </StrictMode>,
   );
+  startup?.complete();
 };
 
-void bootstrap();
+void bootstrap().catch(() => {
+  window.__yuristimStartup?.fail(
+    "Yuristim ishga tushmadi (Y03). Qayta yuklang yoki veb-saytni oching.",
+  );
+});

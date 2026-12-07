@@ -1,0 +1,37 @@
+#startup-screen {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  text-align: center;
+  color: #101114;
+  background: #ffffff;
+}
+#startup-screen h1 {
+  color: #00865f;
+}
+#startup-actions:not([hidden]) {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+#startup-actions button,
+#startup-actions a {
+  padding: 12px 20px;
+  border: 1px solid #00865f;
+  border-radius: 12px;
+  background: #00865f;
+  color: #ffffff;
+  font: inherit;
+  text-decoration: none;
+}
+html[data-theme="dark"] #startup-screen {
+  background: #101114;
+  color: #ffffff;
+}

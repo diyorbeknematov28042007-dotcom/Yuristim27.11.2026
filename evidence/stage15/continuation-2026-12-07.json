@@ -35,11 +35,11 @@
   "localTests": {
     "api": 163,
     "design": 15,
-    "frontend": 13,
+    "frontend": 20,
     "bot": 12,
     "admin": 10,
     "workflow": 8,
-    "total": 221
+    "total": 228
   },
   "localGates": {
     "format": "passed",
@@ -122,7 +122,7 @@
     "ownerConfirmedLaunch": true,
     "freshInitDataSessionVerified": false,
     "mainMiniAppBotFatherSetup": "correct_url_configured_authentication_not_accepted",
-    "physicalDeviceStartup": "later_owner_report_new_account_login_required_existing_account_white_loader",
+    "physicalDeviceStartup": "owner_reports_white_native_loader_after_previous_remediation",
     "emulatedNativeBridge": {
       "readySignal": true,
       "expandSignal": true,
@@ -139,7 +139,7 @@
       "apiDeployed": true,
       "frontendDeployed": true,
       "invalidAndMissingDataRecoveryBrowserCasesPassed": 2,
-      "physicalOwnerRetest": "pending"
+      "physicalOwnerRetest": "failed_white_loader; new_async_startup_remediation_in_progress"
     }
   }
 }
