@@ -112,18 +112,52 @@ const Callback = () => {
 const MiniAppLogin = ({ onComplete }: { onComplete: () => void }) => {
   const [failure, setFailure] = useState<unknown>(null);
   const started = useRef(false);
+  const retry = () => {
+    setFailure(null);
+    const initData = miniAppInitData();
+    if (initData === null) {
+      setFailure(new Error("Telegram Mini App kirish ma’lumoti yo‘q"));
+      return;
+    }
+    void frontendApi.miniAppLogin(initData, "Telegram Mini App").then(onComplete).catch(setFailure);
+  };
+  const webLogin = useMutation({
+    mutationFn: frontendApi.webLoginStart,
+    onSuccess: ({ authorizationUrl }) => window.location.assign(authorizationUrl),
+  });
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     const initData = miniAppInitData();
-    if (initData === null) return;
+    if (initData === null) {
+      setFailure(new Error("Telegram Mini App kirish ma’lumoti yo‘q"));
+      return;
+    }
     void frontendApi.miniAppLogin(initData, "Telegram Mini App").then(onComplete).catch(setFailure);
   }, [onComplete]);
   if (failure !== null) {
     const message = errorMessage(failure);
     return (
       <AuthLayout>
-        <ErrorState title={message.title} description={message.detail} />
+        <Card className="auth-card">
+          <ErrorState
+            title={message.title}
+            description={message.detail}
+            action={{ label: "Qayta urinish", onClick: retry }}
+          />
+          {message.requestId === undefined ? null : (
+            <p className="muted">Xato raqami: {message.requestId}</p>
+          )}
+          <p className="muted">
+            Avtomatik kirish bajarilmadi. Telegram orqali qayta kirishingiz mumkin.
+          </p>
+          {webLogin.error === null ? null : (
+            <p role="alert">{errorMessage(webLogin.error).detail}</p>
+          )}
+          <Button size="lg" onClick={() => webLogin.mutate()} loading={webLogin.isPending}>
+            <Send aria-hidden="true" className="size-5" /> Telegram orqali kirish
+          </Button>
+        </Card>
       </AuthLayout>
     );
   }

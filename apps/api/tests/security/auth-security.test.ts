@@ -4,12 +4,42 @@ import {
   toBase64Url,
   utf8,
   verifyTelegramOidcIdToken,
+  verifyTelegramMiniAppInitData,
   verifyTotpCode,
 } from "@yuristim/security";
 import { describe, expect, it } from "vitest";
+import { createHmac } from "node:crypto";
 import { createBotSession, signedMiniAppData } from "../helpers/auth";
 
 describe("authentication security controls", () => {
+  it("verifies bot-token HMAC including the independent Ed25519 signature field", async () => {
+    const botToken = "synthetic-token-independent-hmac-vector";
+    const now = new Date("2026-12-07T10:00:00Z");
+    const fields = new URLSearchParams({
+      auth_date: String(now.getTime() / 1000),
+      query_id: "independent-vector",
+      signature: "synthetic-ed25519-proof_ABC-123",
+      user: JSON.stringify({ id: 820000009, first_name: "Synthetic" }),
+    });
+    // Independent Node implementation: do not use the application's signer/canonicalizer.
+    const secret = createHmac("sha256", "WebAppData").update(botToken).digest();
+    const check = [...fields.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, value]) => `${key}=${value}`)
+      .join("\n");
+    fields.set("hash", createHmac("sha256", secret).update(check).digest("hex"));
+    const verify = () =>
+      verifyTelegramMiniAppInitData({
+        initData: fields.toString(),
+        botToken,
+        now,
+        maximumAgeSeconds: 300,
+      });
+    await expect(verify()).resolves.toMatchObject({ telegramUserId: "820000009" });
+    fields.set("signature", "changed-third-party-proof");
+    await expect(verify()).rejects.toThrow("Invalid Telegram signature");
+  });
+
   it("enforces double-submit CSRF for cookie-authenticated mutations", async () => {
     const initData = await signedMiniAppData(820000001);
     const login = await SELF.fetch("https://example.test/api/v1/auth/telegram/mini-app", {

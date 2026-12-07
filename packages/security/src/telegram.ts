@@ -71,8 +71,10 @@ export const verifyTelegramMiniAppInitData = async (input: {
     throw new AppError("UNAUTHORIZED", "Invalid Telegram signature");
   }
   const secretKey = new Uint8Array(await hmac("SHA-256", "WebAppData", input.botToken));
+  // Bot-token HMAC covers every field except hash, including the Ed25519 signature.
+  // Excluding both hash and signature belongs only to third-party Ed25519 verification.
   const calculatedHash = new Uint8Array(
-    await hmac("SHA-256", secretKey, checkString(parameters, new Set(["hash", "signature"]))),
+    await hmac("SHA-256", secretKey, checkString(parameters, new Set(["hash"]))),
   );
   if (!constantTimeEqual(calculatedHash, fromHex(suppliedHash))) {
     throw new AppError("UNAUTHORIZED", "Invalid Telegram signature");
@@ -135,11 +137,7 @@ export const signTelegramMiniAppTestData = async (
   botToken: string,
 ): Promise<string> => {
   const secretKey = new Uint8Array(await hmac("SHA-256", "WebAppData", botToken));
-  const signature = await hmac(
-    "SHA-256",
-    secretKey,
-    checkString(parameters, new Set(["hash", "signature"])),
-  );
+  const signature = await hmac("SHA-256", secretKey, checkString(parameters, new Set(["hash"])));
   parameters.set("hash", toHex(signature));
   return parameters.toString();
 };

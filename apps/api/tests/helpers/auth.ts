@@ -48,6 +48,7 @@ export const signedMiniAppData = async (telegramUserId: number): Promise<string>
   const parameters = new URLSearchParams({
     auth_date: String(Math.floor(Date.now() / 1_000)),
     query_id: crypto.randomUUID(),
+    signature: "synthetic-third-party-ed25519-signature",
     user: JSON.stringify({
       id: telegramUserId,
       first_name: "Synthetic",
