@@ -21,5 +21,13 @@
     "ownerAccount": true,
     "sharedWebBotMiniAccount": true
   },
-  "nativeObservedRequestSpanMs": 2670
+  "nativeObservedRequestSpanMs": 2670,
+  "startupTiming": {
+    "codeCommit": "570884594feeb5ee6bff51808a0dc7b8503712ee",
+    "ingestionExpiresAt": "2026-12-07T14:06:01.966Z",
+    "operatorSmokeAcceptedStatuses": [204, 204],
+    "physicalPhoneReportsReceivedAsOf": "2026-12-07T13:54:36.365Z",
+    "physicalPhoneReportCount": 0,
+    "realSpeedImprovementClaimed": false
+  }
 }

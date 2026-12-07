@@ -35,11 +35,11 @@
   "localTests": {
     "api": 163,
     "design": 15,
-    "frontend": 20,
+    "frontend": 24,
     "bot": 12,
     "admin": 10,
     "workflow": 8,
-    "total": 228
+    "total": 232
   },
   "localGates": {
     "format": "passed",
@@ -51,7 +51,7 @@
   },
   "notVerified": [
     "All-role authenticated E2E",
-    "native Telegram Mini App E2E",
+    "full native feature/account-switching E2E and opening latency",
     "real AI invoices/component pricing",
     "durable real provider recovery",
     "alert delivery",
@@ -66,7 +66,8 @@
     "backupRecovery": "70d815cb27c85fb7f5b9a81dc833ab28ec9cdf70",
     "miniAppHmac": "50ac96ba18ed183d054a73af2e473d3051d0ba70",
     "nativeReadiness": "05cb7f479043f743ee70e53246e745066db60232",
-    "asyncNativeStartup": "4254657982f96f3fa116b3eabeaa0f485538c934"
+    "asyncNativeStartup": "4254657982f96f3fa116b3eabeaa0f485538c934",
+    "startupTiming": "570884594feeb5ee6bff51808a0dc7b8503712ee"
   },
   "realR2EncryptedRoundtrip": {
     "files": true,
@@ -123,9 +124,9 @@
   "realBackupRecovery": "passed_local_and_isolated_remote_v2",
   "realMiniApp": {
     "ownerConfirmedLaunch": true,
-    "freshInitDataSessionVerified": false,
+    "freshInitDataSessionVerified": true,
     "mainMiniAppBotFatherSetup": "correct_url_configured_authentication_not_accepted",
-    "physicalDeviceStartup": "owner_reports_white_native_loader_after_previous_remediation",
+    "physicalDeviceStartup": "Owner clarifies opening takes more than 30 seconds",
     "emulatedNativeBridge": {
       "readySignal": true,
       "expandSignal": true,
@@ -134,15 +135,17 @@
       "realNativeAcceptance": false
     },
     "latestSessionInventory": {
-      "checkedAt": "2026-12-07T11:35:58.028Z",
-      "miniAppSessions": 0,
-      "freshInitDataVerified": false
+      "checkedAt": "2026-12-07T13:39:40.654Z",
+      "miniAppSessions": 1,
+      "freshInitDataVerified": true,
+      "ownerAccount": true,
+      "sharedWebBotMiniAccount": true
     },
     "remediation": {
       "apiDeployed": true,
       "frontendDeployed": true,
       "invalidAndMissingDataRecoveryBrowserCasesPassed": 2,
-      "physicalOwnerRetest": "pending_after_async_startup_deployment",
+      "physicalOwnerRetest": "native login succeeded; 30+ second opening under measurement",
       "asyncNativeStartupDeployed": true,
       "controlledStartupBrowserCasesPassed": 4
     }
