@@ -65,7 +65,8 @@
     "operations": "420a3a4addb2629e0104fd29613536bac2041b24",
     "backupRecovery": "70d815cb27c85fb7f5b9a81dc833ab28ec9cdf70",
     "miniAppHmac": "50ac96ba18ed183d054a73af2e473d3051d0ba70",
-    "nativeReadiness": "05cb7f479043f743ee70e53246e745066db60232"
+    "nativeReadiness": "05cb7f479043f743ee70e53246e745066db60232",
+    "asyncNativeStartup": "4254657982f96f3fa116b3eabeaa0f485538c934"
   },
   "realR2EncryptedRoundtrip": {
     "files": true,
@@ -93,7 +94,9 @@
     "passed": 24,
     "total": 24,
     "tlsValidationDisabled": false,
-    "proxyCAImportedLocally": true
+    "proxyCAImportedLocally": true,
+    "frontendCommit": "4254657982f96f3fa116b3eabeaa0f485538c934",
+    "rerunAfterAsyncStartup": true
   },
   "realWebAuthentication": {
     "ownerConfirmed": true,
@@ -139,7 +142,9 @@
       "apiDeployed": true,
       "frontendDeployed": true,
       "invalidAndMissingDataRecoveryBrowserCasesPassed": 2,
-      "physicalOwnerRetest": "failed_white_loader; new_async_startup_remediation_in_progress"
+      "physicalOwnerRetest": "pending_after_async_startup_deployment",
+      "asyncNativeStartupDeployed": true,
+      "controlledStartupBrowserCasesPassed": 4
     }
   }
 }
