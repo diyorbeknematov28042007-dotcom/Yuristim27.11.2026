@@ -9,7 +9,7 @@ import {
   csrfMiddleware,
   sessionAuthenticationMiddleware,
 } from "../middleware/authentication";
-import { clearAuthenticationCookies, repositoryFor } from "../services/auth";
+import { clearAuthenticationCookies, repositoryFor, publicAccount } from "../services/auth";
 import type { AppBindings } from "../types";
 
 const onboardingSchema = z.object({
@@ -43,25 +43,7 @@ accountRoutes.get("/", async (context) => {
   const principal = context.get("principal");
   if (principal === undefined) throw new AppError("UNAUTHORIZED", "Authentication required");
   const account = await repositoryFor(context).getAccount(principal.accountId);
-  return context.json(
-    successResponse(
-      {
-        id: account.id,
-        displayName: account.displayName,
-        telegramDisplayName: account.telegramDisplayName,
-        telegramUsername: account.telegramUsername,
-        status: account.status,
-        onboardingCompleted: account.onboardingCompleted,
-        settings: {
-          locale: account.locale,
-          notificationsEnabled: account.notificationsEnabled,
-          securityAlertsEnabled: account.securityAlertsEnabled,
-        },
-        createdAt: account.createdAt,
-      },
-      context.get("requestId"),
-    ),
-  );
+  return context.json(successResponse(publicAccount(account), context.get("requestId")));
 });
 
 accountRoutes.patch("/onboarding", activeAccountMiddleware, async (context) => {

@@ -1,4 +1,4 @@
-import { SELF } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import {
   bearerHeaders,
@@ -17,11 +17,11 @@ describe("Telegram-only authentication and unified account", () => {
     const telegramUserId = 810000001;
     const botSession = await createBotSession(SELF, String(telegramUserId));
     const initData = await signedMiniAppData(telegramUserId);
-    const request = () =>
+    const request = (data = initData) =>
       SELF.fetch("https://example.test/api/v1/auth/telegram/mini-app", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ initData, deviceName: "Synthetic Mini App" }),
+        body: JSON.stringify({ initData: data, deviceName: "Synthetic Mini App" }),
       });
     const miniResponse = await request();
     expect(miniResponse.status).toBe(200);
@@ -31,10 +31,84 @@ describe("Telegram-only authentication and unified account", () => {
 
     const replay = await request();
     expect(replay.status).toBe(401);
+    const reordered = new URLSearchParams(initData);
+    reordered.sort();
+    expect((await request(reordered.toString())).status).toBe(401);
     expect(await replay.json()).toMatchObject({
       success: false,
       error: { code: "UNAUTHORIZED" },
     });
+  });
+
+  it("returns the public account in one native login and resumes only the same CSRF-protected session", async () => {
+    const initData = await signedMiniAppData(810000071);
+    const call = (headers: Record<string, string> = {}, data = initData) =>
+      SELF.fetch("https://example.test/api/v1/auth/telegram/mini-app", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "cf-connecting-ip": "192.0.2.71",
+          ...headers,
+        },
+        body: JSON.stringify({ initData: data }),
+      });
+    const first = await call();
+    expect(first.status).toBe(200);
+    const profile = await dataOf<{ accountId: string; account: Record<string, unknown> }>(first);
+    expect(profile.account.id).toBe(profile.accountId);
+    expect(profile.account).toHaveProperty("settings");
+    expect(profile.account).not.toHaveProperty("telegramUserId");
+    const raw = first.headers.get("set-cookie") ?? "";
+    const token = raw.match(/__Host-yuristim_session=([^;,]+)/)?.[1] ?? "";
+    const csrf = raw.match(/__Host-yuristim_csrf=([^;,]+)/)?.[1] ?? "";
+    const cookie = `__Host-yuristim_session=${token}; __Host-yuristim_csrf=${csrf}`;
+    const headers = { cookie, "x-csrf-token": csrf };
+    const resumed = await call(headers);
+    expect(resumed.status).toBe(200);
+    expect(await dataOf(resumed)).toMatchObject({ resumed: true, accountId: profile.accountId });
+    expect(resumed.headers.get("set-cookie")).toBeNull();
+    expect((await call({ cookie })).status).toBe(403);
+    expect((await call()).status).toBe(401);
+    expect((await call(headers, initData.replace("Synthetic", "Changed"))).status).toBe(401);
+    const count = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM auth_sessions WHERE account_id=?1",
+    )
+      .bind(profile.accountId)
+      .first<{ n: number }>();
+    expect(count?.n).toBe(1);
+    await env.DB.prepare("UPDATE accounts SET status='banned' WHERE id=?1")
+      .bind(profile.accountId)
+      .run();
+    expect((await call(headers)).status).toBe(403);
+  });
+
+  it("switches a native browser cookie to the newly signed identity and denies a foreign-session replay", async () => {
+    const a = await signedMiniAppData(810000072),
+      b = await signedMiniAppData(810000073);
+    const login = (initData: string, cookie?: string) =>
+      SELF.fetch("https://example.test/api/v1/auth/telegram/mini-app", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "cf-connecting-ip": "192.0.2.72",
+          ...(cookie ? { cookie } : {}),
+        },
+        body: JSON.stringify({ initData }),
+      });
+    const first = await login(a);
+    const firstProfile = await dataOf<{ accountId: string }>(first);
+    const cookie = (first.headers.get("set-cookie") ?? "").match(
+      /__Host-yuristim_session=([^;,]+)/,
+    )?.[0];
+    const second = await login(b, cookie);
+    expect(second.status).toBe(200);
+    const secondProfile = await dataOf<{ accountId: string; account: { id: string } }>(second);
+    expect(secondProfile.accountId).not.toBe(firstProfile.accountId);
+    expect(secondProfile.account.id).toBe(secondProfile.accountId);
+    const secondCookie = (second.headers.get("set-cookie") ?? "").match(
+      /__Host-yuristim_session=([^;,]+)/,
+    )?.[0];
+    expect((await login(a, secondCookie)).status).toBe(401);
   });
 
   it("rejects tampered and expired Mini App initData", async () => {

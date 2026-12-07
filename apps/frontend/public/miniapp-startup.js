@@ -4,7 +4,10 @@
   const phases = new Set();
   const trace = window.crypto?.randomUUID?.();
   const report = (phase) => {
-    if (!trace || phases.has(phase)) return;
+    const observe =
+      new window.URLSearchParams(window.location.search).get("timing") === "1" ||
+      window.Telegram?.WebApp?.initDataUnsafe?.start_param === "timing15";
+    if (!observe || !trace || phases.has(phase)) return;
     phases.add(phase);
     try {
       const nav = window.performance.getEntriesByType("navigation")[0];

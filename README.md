@@ -1,6 +1,6 @@
 # Yuristim — Project Source
 
-> 06.12.2026 | Asosiy loyiha hujjati | Stage 03–14 Owner tomonidan tasdiqlangan; Stage 15 Integration & Testing bajarilmoqda.
+> 08.12.2026 | Asosiy loyiha hujjati | Stage 03–14 Owner tomonidan tasdiqlangan; Stage 15 Integration & Testing bajarilmoqda.
 
 Yuristim — O‘zbekiston uchun AI yordamidagi huquqiy ekotizim: veb-sayt, Telegram Mini App va Telegram bot, alohida web Admin Panel. Ushbu README yagona loyiha spetsifikatsiyasi va qarorlar reyestri. Loyiha egasi yakuniy qarorlarni tasdiqlaydi. Quyidagi matn tasdiqlangan qarorlarning konspekti, to‘liq suhbat stenogrammasi emas. 10.02–10.16 faqat umumiy darajada tasdiqlangan; batafsil texnik yechimlar implementatsiyada tekshiriladi.
 
@@ -1262,7 +1262,7 @@ Owner approved the partial Stage 14 Admin Panel implementation and explicitly au
 
 ## 26. Development Stage 15 — Integration & Testing
 
-Status on 07.12.2026 (Asia/Tashkent): **IN PROGRESS / production NO-GO.** Owner authorized this staging integration/audit and PR #12 merge. Branch: `development/stage-15-integration-testing`. Stage 15 itself must remain a Draft PR until Owner approval; Stage 16 has not started. Sections 13–25 retain historical evidence; this section supersedes their stale environment/blocker assumptions. The original §10 schema-planning paragraph is historical: the current implementation has 22 ordered migrations. §26.8 records the latest verified checkpoint and supersedes earlier resource/configuration statements.
+Status on 08.12.2026 (Asia/Tashkent): **IN PROGRESS / production NO-GO.** Owner authorized this staging integration/audit and PR #12 merge. Branch: `development/stage-15-integration-testing`. Stage 15 itself must remain a Draft PR until Owner approval; Stage 16 has not started. Sections 13–25 retain historical evidence; this section supersedes their stale environment/blocker assumptions. The original §10 schema-planning paragraph is historical: the current implementation has 22 ordered migrations. §26.11 records the latest implementation checkpoint and supersedes earlier resource/configuration statements.
 
 ### 26.1 Audit scope and corrections
 
@@ -1298,7 +1298,7 @@ These are software and operational gaps, not solely missing keys. They remain pa
 
 | ID | Severity | Incomplete scope / accepted decisions | Required closure |
 | --- | --- | --- | --- |
-| B15-01 | High | Real Telegram Web/Mini App/bot/Admin identity, Owner bootstrap, all-role real-account E2E (№050–056) | Real bot /start, unified Web OIDC and explicitly identified Owner Admin OIDC/TOTP verified (§26.8). Fresh Mini App initData, physical-device startup and all-role positive/negative E2E remain open |
+| B15-01 | High | Real Telegram Web/Mini App/bot/Admin identity, Owner bootstrap, all-role real-account E2E (№050–056) | Real bot/Web/Admin/Owner TOTP and a shared-account signed native login verified (§26.10). New fast-path device acceptance, native startup latency, viewport/account switching and all-role positive/negative E2E remain open |
 | B15-02 | High | Actual API pricing (№018/034/075) | Input/cached-input/output component metering and immutable reservation-rate snapshots implemented (§26.7). Real approved model prices, FX, special tool/cache-write dimensions and invoice-grade reconciliation still required. No guessed price seeded |
 | B15-03 | High | Pro, document/OCR/voice and Lite production eligibility (№002–011/018) | Approved keys/model capabilities/privacy tier and real usage/stream/stop/regenerate tests; complete document analysis/export/OCR and all voice adapters, not just configuration |
 | B15-04 | High | Durable Research execution (№030–039) | D1 outbox/leased cron executor and checkpointed academic-metadata adapter implemented; execution stays disabled. No Queue/Workflow provisioned, complete official-law/full-text/source-filter coverage and real provider recovery/cancellation/settlement proof still absent. This interim executor does not close the approved architecture gate |
@@ -1557,3 +1557,18 @@ A temporary same-origin startup timing receiver now accepts only a bounded numer
 
 
 Startup timing observation is deployed on frontend `570884594feeb5ee6bff51808a0dc7b8503712ee`; the latest temporary ingestion deadline is `2026-12-07T14:06:01.966Z`. The credential-free browser smoke produced accepted 204 timing reports. Managed browser requests omitted Origin, so ingestion now accepts absent Origin only with `Sec-Fetch-Site: same-origin`; explicit foreign/null origins, cross-site metadata and missing provenance still reject. Four dedicated timing receiver regressions pass; the complete unchanged-plus-updated local suite is **232 passed** (163 API, 15 design, 24 frontend, 12 bot, 10 Admin, 8 workflow). At `2026-12-07T13:54:36.365Z`, no physical iPhone timing report had arrived after the measurement invitation. Operator-browser timings are not substituted for Owner-device measurements. The 30+ second bottleneck is still unconfirmed; this instrumentation is not a claimed speed improvement.
+
+
+### 26.11 Startup performance implementation — 08.12.2026 (Asia/Tashkent)
+
+The 30+ second physical-device complaint remains an unconfirmed end-to-end latency issue. This checkpoint fixes three concrete implementation costs; it does not attribute all 30 seconds to them:
+
+- Global `Cache-Control: no-store` previously applied even to Vite content-hashed public JS/CSS/images. The frontend Worker now gives only successful, cookie-free, content-hashed public assets with a matching script/style/image/font MIME type one-year immutable browser caching. HTML, unversioned bootstrap scripts, protected APIs, cookie-setting responses and missing-asset HTML fallbacks remain no-store. Worker-first routing is retained so this policy actually executes.
+- All product features previously entered the initial bundle. Route modules now load on demand with a visible Suspense state. Build entry size falls from approximately 495 KB / 154 KB gzip to approximately 436 KB / 139 KB gzip. Separate route downloads remain required when first opened; this is a byte reduction, not proof of a 30-second device speedup.
+- Native authentication previously performed account GET → signed login POST → account GET. It now verifies the current native identity first, returns the allowlisted public profile in the login response and seeds the account query without either GET. This also prevents displaying an account cached by a different Telegram profile before the current identity is verified. Onboarding/profile invalidation still refreshes account data normally.
+
+An existing native session resumes only after fresh valid Telegram signature verification, same-account opaque cookie validation and CSRF proof. This reuses the current credential rather than creating a new grant/session; unauthenticated/foreign-session replay remains rejected, as do tampering and inactive accounts. Replay detection is bound to the canonical authenticated MAC so reordering URL parameters cannot create a new replay nonce. Local regressions cover resume/no-extra-session, missing CSRF, foreign-session replay, account switching, blocked accounts and parameter-order replay. Private Telegram numeric IDs/credentials are excluded from the returned public profile. These are additive API fields: deploy API before frontend; a coordinated rollback restores frontend before API.
+
+Temporary timing posts are now explicitly opt-in (`?timing=1` or native `start_param=timing15`) instead of running on ordinary launches. The receiver still requires its short operator-enabled observation window. An optional timing hook cannot break an older bootstrap object. No private profile is cached in public assets and no staging fixture/account is created remotely.
+
+Local checks: **239 tests passed** (165 API, 15 design, 29 frontend, 12 bot, 10 Admin, 8 workflow); typecheck, changed-file lint, formatting and full build passed. Before-deployment Chromium/CDP evidence confirms the old bundle transferred roughly 158 KB on **both** cold and warm anonymous launches because it was no-store, and ordinary launches made two now-unnecessary timing posts. [Before cache evidence](evidence/stage15/cache-before-2026-12-08.json). Staging after-deployment cache/network verification follows separately. Executor/proxy timing is not Owner iPhone timing. **NO-GO**, Draft PR #13 unmerged, no production/Stage 16 execution.

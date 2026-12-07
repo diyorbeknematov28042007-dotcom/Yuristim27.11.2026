@@ -29,6 +29,7 @@ import {
   enforceAuthRateLimit,
   repositoryFor,
   requireSecret,
+  resumeNativeSession,
 } from "../services/auth";
 import type { AppBindings } from "../types";
 
@@ -83,6 +84,8 @@ authRoutes.post("/telegram/mini-app", async (context) => {
     now: new Date(),
     maximumAgeSeconds: config.TELEGRAM_AUTH_MAX_AGE_SECONDS,
   });
+  const resumed = await resumeNativeSession(context, identity);
+  if (resumed !== null) return context.json(successResponse(resumed, context.get("requestId")));
   const session = await createIdentitySession(context, {
     identity,
     platform: "mini_app",
@@ -94,6 +97,7 @@ authRoutes.post("/telegram/mini-app", async (context) => {
   return context.json(
     successResponse(
       {
+        account: session.account,
         accountId: session.accountId,
         onboardingRequired: !session.onboardingCompleted,
         expiresAt: session.expiresAt,

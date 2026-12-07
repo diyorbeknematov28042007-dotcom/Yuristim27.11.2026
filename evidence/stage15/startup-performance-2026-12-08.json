@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Tashkent",
+  "scope": "startup implementation fixes; not proof that the Owner 30+ second delay is resolved",
+  "nativeAuthRequests": {
+    "before": 3,
+    "after": 1,
+    "verifiedBy": "local integration and React regressions; physical new-flow acceptance pending"
+  },
+  "entryBuild": {
+    "bytes": 436108,
+    "gzipBytes": 136706
+  },
+  "publicAssetCache": "immutable only for successful content-hashed public MIME-matched assets without Set-Cookie",
+  "tests": {
+    "api": 165,
+    "design": 15,
+    "frontend": 29,
+    "bot": 12,
+    "admin": 10,
+    "workflow": 8,
+    "total": 239
+  },
+  "productionReadiness": "NO-GO"
+}

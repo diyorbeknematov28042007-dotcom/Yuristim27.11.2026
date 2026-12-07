@@ -104,7 +104,8 @@ export const verifyTelegramMiniAppInitData = async (input: {
       ? { languageCode: user.language_code.slice(0, 16) }
       : {}),
     authDate,
-    replayKey: await sha256Hex(input.initData),
+    // Bind replay detection to the authenticated canonical MAC, not URL parameter order.
+    replayKey: suppliedHash.toLowerCase(),
   };
 };
 

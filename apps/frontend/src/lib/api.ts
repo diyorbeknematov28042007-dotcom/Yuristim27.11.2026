@@ -129,7 +129,7 @@ export const frontendApi = {
       },
     ),
   miniAppLogin: (initData: string, deviceName: string) =>
-    apiRequest<{ onboardingRequired: boolean; expiresAt: string }>(
+    apiRequest<{ onboardingRequired: boolean; expiresAt: string; account: Account }>(
       "/api/v1/auth/telegram/mini-app",
       { method: "POST", body: JSON.stringify({ initData, deviceName }) },
     ),

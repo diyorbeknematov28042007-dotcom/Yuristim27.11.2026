@@ -109,7 +109,7 @@ const Callback = () => {
   );
 };
 
-const MiniAppLogin = ({ onComplete }: { onComplete: () => void }) => {
+const MiniAppLogin = ({ onComplete }: { onComplete: (result: { account: Account }) => void }) => {
   const [failure, setFailure] = useState<unknown>(null);
   const started = useRef(false);
   const retry = () => {
@@ -217,9 +217,23 @@ const Onboarding = ({ account }: { account: Account }) => {
 
 export const AuthBoundary = ({ children }: { children: (account: Account) => ReactNode }) => {
   const client = useQueryClient();
-  const account = useQuery({ queryKey: ["account"], queryFn: frontendApi.account, retry: false });
+  const native = isMiniApp();
+  const [nativeReady, setNativeReady] = useState(false);
+  const account = useQuery({
+    queryKey: ["account"],
+    queryFn: frontendApi.account,
+    retry: false,
+    staleTime: 30_000,
+    enabled: !native || nativeReady,
+  });
+  const completeNative = (result: { account: Account }) => {
+    client.clear();
+    client.setQueryData(["account"], result.account);
+    setNativeReady(true);
+  };
   const path = window.location.pathname;
   if (path === "/auth/callback") return <Callback />;
+  if (native && !nativeReady) return <MiniAppLogin onComplete={completeNative} />;
   if (account.isPending)
     return (
       <AuthLayout>
@@ -227,11 +241,7 @@ export const AuthBoundary = ({ children }: { children: (account: Account) => Rea
       </AuthLayout>
     );
   if (account.error instanceof ApiError && account.error.status === 401) {
-    return isMiniApp() ? (
-      <MiniAppLogin onComplete={() => void client.invalidateQueries({ queryKey: ["account"] })} />
-    ) : (
-      <WebLogin />
-    );
+    return native ? <MiniAppLogin onComplete={completeNative} /> : <WebLogin />;
   }
   if (account.error !== null) {
     const message = errorMessage(account.error);

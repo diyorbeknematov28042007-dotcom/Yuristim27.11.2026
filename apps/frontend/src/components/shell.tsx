@@ -56,7 +56,7 @@ export const ProductShell = ({
   onModelChange: (model: YuristimModel) => void;
   children: ReactNode;
 }) => {
-  useEffect(() => window.__yuristimStartup?.report("app"), []);
+  useEffect(() => window.__yuristimStartup?.report?.("app"), []);
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);

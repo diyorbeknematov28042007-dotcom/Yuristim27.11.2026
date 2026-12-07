@@ -74,6 +74,50 @@ describe("Mini App startup recovery", () => {
     expect(document.getElementById("startup-actions")).toHaveAttribute("hidden");
   });
 
+  it("sends numeric timing only for an explicit diagnostic launch and omits credentials", () => {
+    vi.useFakeTimers();
+    shell();
+    Object.defineProperty(window.performance, "getEntriesByType", {
+      configurable: true,
+      value: (type: string) =>
+        type === "navigation"
+          ? [
+              {
+                responseEnd: 100,
+                requestStart: 50,
+                responseStart: 80,
+                connectStart: 0,
+                connectEnd: 20,
+                domainLookupStart: 0,
+                domainLookupEnd: 0,
+              },
+            ]
+          : [],
+    });
+    Object.defineProperty(window.performance, "getEntriesByName", {
+      configurable: true,
+      value: () => [],
+    });
+    const send = vi.spyOn(window, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
+    start();
+    window.__yuristimStartup?.report("sdk");
+    expect(send).not.toHaveBeenCalled();
+    window.Telegram = {
+      WebApp: {
+        initData: "sensitive-synthetic-not-to-send",
+        initDataUnsafe: { start_param: "timing15" },
+        ready: vi.fn(),
+        expand: vi.fn(),
+      },
+    };
+    window.__yuristimStartup?.report("sdk");
+    expect(send).toHaveBeenCalledWith(
+      "/startup-timing",
+      expect.objectContaining({ credentials: "omit" }),
+    );
+    expect(JSON.stringify(send.mock.calls)).not.toContain("sensitive-synthetic-not-to-send");
+  });
+
   it("keeps a recovery screen after an authenticated component render crashes", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const Broken = (): never => {

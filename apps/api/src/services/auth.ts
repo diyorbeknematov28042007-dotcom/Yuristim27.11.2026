@@ -1,4 +1,9 @@
-import { D1AccountRepository, D1BotRepository, type SessionPlatform } from "@yuristim/database";
+import {
+  D1AccountRepository,
+  D1BotRepository,
+  type SessionPlatform,
+  type AccountRecord,
+} from "@yuristim/database";
 import { AppError } from "@yuristim/errors";
 import {
   clearCookie,
@@ -6,6 +11,8 @@ import {
   csrfCookieName,
   decryptJson,
   encryptJson,
+  enforceCsrf,
+  parseCookieHeader,
   enforceRateLimit,
   hmac,
   loginStateCookieName,
@@ -57,7 +64,56 @@ export const enforceAuthRateLimit = async (
   enforceRateLimit(decision);
 };
 
+export const publicAccount = (account: AccountRecord) => ({
+  id: account.id,
+  displayName: account.displayName,
+  telegramDisplayName: account.telegramDisplayName,
+  telegramUsername: account.telegramUsername,
+  status: account.status,
+  onboardingCompleted: account.onboardingCompleted,
+  settings: {
+    locale: account.locale,
+    notificationsEnabled: account.notificationsEnabled,
+    securityAlertsEnabled: account.securityAlertsEnabled,
+  },
+  createdAt: account.createdAt,
+});
+
+export const resumeNativeSession = async (
+  context: Context<AppBindings>,
+  identity: TelegramIdentity,
+) => {
+  const cookies = parseCookieHeader(context.req.header("cookie"));
+  const token = cookies.get(sessionCookieName);
+  if (!token) return null;
+  const repository = repositoryFor(context);
+  const now = new Date().toISOString();
+  const session = await repository.findSessionByTokenHash(await sha256Hex(token), now);
+  if (session?.platform !== "mini_app") return null;
+  const account = await repository.findAccountByTelegramUserId(identity.telegramUserId);
+  if (!account || account.id !== session.accountId) return null;
+  if (["suspended", "banned", "deletion_pending", "deleted"].includes(account.status))
+    throw new AppError("FORBIDDEN", "Account is not active");
+  const csrf = cookies.get(csrfCookieName);
+  await enforceCsrf({
+    cookieToken: csrf,
+    headerToken: context.req.header("x-csrf-token"),
+    expectedHash: session.csrfHash,
+  });
+  await repository.touchSession(session.id, now);
+  // No new credential/grant: valid fresh Telegram proof + the same active session + CSRF.
+  return {
+    accountId: account.id,
+    onboardingRequired: !account.onboardingCompleted,
+    expiresAt: session.expiresAt,
+    csrfToken: csrf,
+    account: publicAccount(account),
+    resumed: true,
+  };
+};
+
 export type CreatedSession = {
+  account: ReturnType<typeof publicAccount>;
   accountId: string;
   sessionId: string;
   sessionToken: string;
@@ -98,6 +154,8 @@ export const createIdentitySession = async (
       : { languageCode: input.identity.languageCode }),
     now: nowIso,
   });
+  if (["suspended", "banned", "deletion_pending", "deleted"].includes(account.status))
+    throw new AppError("FORBIDDEN", "Account is not active");
   if (
     context.env.OWNER_TELEGRAM_ID !== undefined &&
     context.env.OWNER_TELEGRAM_ID === input.identity.telegramUserId
@@ -131,6 +189,7 @@ export const createIdentitySession = async (
             now: nowIso,
           });
           return {
+            account: publicAccount(account),
             accountId: account.id,
             sessionId: stored.sessionId,
             sessionToken: credential.sessionToken,
@@ -192,6 +251,7 @@ export const createIdentitySession = async (
     });
   }
   return {
+    account: publicAccount(account),
     accountId: account.id,
     sessionId,
     sessionToken,
