@@ -33,13 +33,13 @@
     ]
   },
   "localTests": {
-    "api": 156,
+    "api": 162,
     "design": 15,
     "frontend": 11,
     "bot": 12,
     "admin": 10,
     "workflow": 8,
-    "total": 212
+    "total": 218
   },
   "localGates": {
     "format": "passed",
@@ -54,8 +54,6 @@
     "native Telegram Mini App E2E",
     "real AI invoices/component pricing",
     "durable real provider recovery",
-    "daily encrypted backup execution",
-    "isolated remote restore",
     "alert delivery",
     "authenticated load/CPU/memory"
   ],
@@ -64,7 +62,8 @@
   "stage16Started": false,
   "codeCommits": {
     "integration": "c4034b055e50381ffca5a1aa2d6cee4a0c65c24d",
-    "operations": "420a3a4addb2629e0104fd29613536bac2041b24"
+    "operations": "420a3a4addb2629e0104fd29613536bac2041b24",
+    "backupRecovery": "70d815cb27c85fb7f5b9a81dc833ab28ec9cdf70"
   },
   "realR2EncryptedRoundtrip": {
     "files": true,
@@ -77,9 +76,10 @@
     "foreignKeys": "passed",
     "ledger": "passed",
     "durableTasks": "passed",
-    "dailyBackup": "blocked",
-    "backupFreshness": "blocked",
-    "scheduledCronObservedAt": "2026-12-06T22:30:09.876Z"
+    "dailyBackup": "passed",
+    "backupFreshness": "passed",
+    "scheduledCronObservedAt": "2026-12-07T11:20:00Z",
+    "scheduledCronTimestampPrecision": "minute"
   },
   "realOidcStart": {
     "frontend": 200,
@@ -114,5 +114,24 @@
   "ownerAudit": {
     "existingGrantObservedWithoutHistoricalFabrication": true,
     "newTransactionalGrantAuditConcurrentTest": "passed"
+  },
+  "realBackupRecovery": "passed_local_and_isolated_remote_v2",
+  "realMiniApp": {
+    "ownerConfirmedLaunch": true,
+    "freshInitDataSessionVerified": false,
+    "mainMiniAppBotFatherSetup": "owner_confirmed_physical_device_launch",
+    "physicalDeviceStartup": "opened_after_close_reopen_and_wait",
+    "emulatedNativeBridge": {
+      "readySignal": true,
+      "expandSignal": true,
+      "invalidSignatureRejected": true,
+      "status": 401,
+      "realNativeAcceptance": false
+    },
+    "latestSessionInventory": {
+      "checkedAt": "2026-12-07T11:35:58.028Z",
+      "miniAppSessions": 0,
+      "freshInitDataVerified": false
+    }
   }
 }

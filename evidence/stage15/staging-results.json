@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-06T22:25:53.822Z",
+  "checkedAt": "2026-12-07T11:36:09.237Z",
   "scope": "real V3 staging public/anonymous checks; no authenticated Telegram or AI success claim",
   "results": [
     {
@@ -7,7 +7,7 @@
       "status": 200,
       "expected": 200,
       "passed": true,
-      "durationMs": 3740,
+      "durationMs": 6804,
       "noStore": true,
       "validEnvelope": true
     },
@@ -16,7 +16,7 @@
       "status": 200,
       "expected": 200,
       "passed": true,
-      "durationMs": 147,
+      "durationMs": 174,
       "noStore": true,
       "validEnvelope": true
     },
@@ -25,11 +25,11 @@
       "status": 200,
       "expected": 200,
       "passed": true,
-      "durationMs": 22,
+      "durationMs": 38,
       "version": {
         "application": "0.15.0",
         "api": "v1",
-        "commit": "420a3a4addb2629e0104fd29613536bac2041b24"
+        "commit": "70d815cb27c85fb7f5b9a81dc833ab28ec9cdf70"
       },
       "versionMatches": true,
       "noStore": true,
@@ -40,7 +40,7 @@
       "status": 200,
       "expected": 200,
       "passed": true,
-      "durationMs": 20,
+      "durationMs": 112,
       "noStore": true,
       "validEnvelope": true
     },
@@ -49,7 +49,7 @@
       "status": 200,
       "expected": 200,
       "passed": true,
-      "durationMs": 272,
+      "durationMs": 294,
       "noStore": true,
       "validEnvelope": true
     },
@@ -58,7 +58,7 @@
       "status": 401,
       "expected": 401,
       "passed": true,
-      "durationMs": 25,
+      "durationMs": 18,
       "noStore": true,
       "validEnvelope": true
     },
@@ -67,7 +67,7 @@
       "status": 401,
       "expected": 401,
       "passed": true,
-      "durationMs": 2666,
+      "durationMs": 4070,
       "noStore": true,
       "validEnvelope": true
     },
@@ -76,7 +76,7 @@
       "status": 401,
       "expected": 401,
       "passed": true,
-      "durationMs": 26,
+      "durationMs": 3971,
       "noStore": true,
       "validEnvelope": true
     },
@@ -85,7 +85,7 @@
       "status": 401,
       "expected": 401,
       "passed": true,
-      "durationMs": 18,
+      "durationMs": 4126,
       "noStore": true,
       "validEnvelope": true
     },
@@ -94,7 +94,7 @@
       "status": 401,
       "expected": 401,
       "passed": true,
-      "durationMs": 18,
+      "durationMs": 4078,
       "noStore": true,
       "validEnvelope": true
     },
@@ -103,7 +103,7 @@
       "status": 401,
       "expected": 401,
       "passed": true,
-      "durationMs": 14,
+      "durationMs": 11847,
       "noStore": true,
       "validEnvelope": true
     },
@@ -112,7 +112,7 @@
       "status": 401,
       "expected": 401,
       "passed": true,
-      "durationMs": 25,
+      "durationMs": 3873,
       "noStore": true,
       "validEnvelope": true
     },
@@ -121,7 +121,7 @@
       "status": 401,
       "expected": 401,
       "passed": true,
-      "durationMs": 14,
+      "durationMs": 4315,
       "noStore": true,
       "validEnvelope": true
     },
@@ -130,7 +130,7 @@
       "status": 404,
       "expected": 404,
       "passed": true,
-      "durationMs": 20,
+      "durationMs": 3750,
       "noStore": true,
       "validEnvelope": true
     }
@@ -159,9 +159,9 @@
     "requests": 24,
     "concurrency": 4,
     "failures": 0,
-    "p50Ms": 25,
-    "p95Ms": 2576,
-    "maxMs": 2626
+    "p50Ms": 23,
+    "p95Ms": 6188,
+    "maxMs": 6190
   },
   "limitations": [
     "No provider latency, CPU/memory measurement, authenticated load or real Telegram E2E",
