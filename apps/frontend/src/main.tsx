@@ -12,6 +12,7 @@ declare global {
   interface Window {
     __yuristimStartup?: {
       sdkReady: Promise<boolean>;
+      report: (phase: "shell" | "sdk" | "app") => void;
       complete: () => void;
       fail: (message: string) => void;
     };

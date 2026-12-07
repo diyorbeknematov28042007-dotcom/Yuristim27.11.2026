@@ -21,7 +21,7 @@ import {
   Settings,
   UserSearch,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { appCopy } from "../lib/i18n";
 import { frontendApi, type Account, type Locale } from "../lib/api";
@@ -56,6 +56,7 @@ export const ProductShell = ({
   onModelChange: (model: YuristimModel) => void;
   children: ReactNode;
 }) => {
+  useEffect(() => window.__yuristimStartup?.report("app"), []);
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
