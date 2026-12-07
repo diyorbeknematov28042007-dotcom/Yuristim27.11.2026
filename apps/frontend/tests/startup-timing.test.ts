@@ -47,6 +47,19 @@ describe("bounded staging startup measurements", () => {
     ).toBe(403);
     expect(log).not.toHaveBeenCalled();
   });
+  it("accepts credential-free same-origin Fetch Metadata without relaxing cross-site denial", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const make = (site?: string) =>
+      new Request("https://frontend.test/startup-timing", {
+        method: "POST",
+        headers: site ? { "sec-fetch-site": site } : {},
+        body: JSON.stringify(payload),
+      });
+    expect((await receiveStartupTiming(make("same-origin"), until())).status).toBe(204);
+    expect((await receiveStartupTiming(make("cross-site"), until())).status).toBe(403);
+    expect((await receiveStartupTiming(make(), until())).status).toBe(403);
+  });
+
   it("closes ingestion when the temporary observation window expires or is absent", async () => {
     expect((await receiveStartupTiming(request(payload), undefined)).status).toBe(404);
     expect((await receiveStartupTiming(request(payload), "invalid")).status).toBe(404);

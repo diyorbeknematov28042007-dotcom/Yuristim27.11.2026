@@ -25,7 +25,13 @@ export const receiveStartupTiming = async (
   if (!enabledUntil || !Number.isFinite(Number(enabledUntil)) || Date.now() >= Number(enabledUntil))
     return new Response(null, { status: 404, headers });
   if (request.method !== "POST") return new Response(null, { status: 405, headers });
-  if (request.headers.get("origin") !== new URL(request.url).origin)
+  const origin = request.headers.get("origin");
+  const site = request.headers.get("sec-fetch-site");
+  if (
+    (origin !== null && origin !== new URL(request.url).origin) ||
+    (site !== null && site !== "same-origin") ||
+    (origin === null && site !== "same-origin")
+  )
     return new Response(null, { status: 403, headers });
   try {
     const reader = request.body?.getReader();
